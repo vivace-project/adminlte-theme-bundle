@@ -1,0 +1,22 @@
+{#
+    Form theme for forms outside Vivace (built with the form factory and rendered in a page of the project, in a block
+    of an admin template or in the login layout): Symfony's bootstrap_5_layout plus the select enhancement of the
+    admin's forms. Vivace's jQuery turned every select box of a page into a Select2; the theme's Tom Select only reaches
+    the fields its form themes render. Vivace's form theme (VivaceAdmin/Form/form_admin_fields.html.twig) extends this
+    one, so both enhance select boxes the same way.
+#}
+{% extends 'bootstrap_5_layout.html.twig' %}
+
+{#- select boxes get the Stimulus controller of the select enhancement (Tom Select) unless it is off (theme option
+    select.enabled, else vivace_admin.options.use_select2) or the field opts out with the attribute
+    data-vivace-select2="false"; the placeholder goes translated into data-placeholder. Vivace's form theme sets
+    _placeholder_domain to the translation domain of its field. -#}
+{%- block choice_widget_collapsed -%}
+    {%- if adminlte4.select.enhanced and (attr['data-vivace-select2'] is not defined or attr['data-vivace-select2'] not in [false, 'false']) -%}
+        {%- set attr = attr|merge({'data-controller': (attr['data-controller']|default('') ~ ' vivace-select')|trim}) -%}
+        {%- if placeholder is defined and placeholder is not none -%}
+            {%- set attr = attr|merge({'data-placeholder': placeholder != '' ? placeholder|trans({}, _placeholder_domain|default(translation_domain)) : ''}) -%}
+        {%- endif -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}

@@ -1,0 +1,83 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% extends '@VivaceAdmin/Form/form_admin_fields.html.twig' %}
+
+
+{# Custom Vivace Admin Extension #}
+{% block vivace_admin_orm_one_to_one_widget %}
+    {% include '@VivaceAdmin/CRUD/Association/edit_one_to_one.html.twig' %}
+{% endblock %}
+
+{% block vivace_admin_orm_many_to_many_widget %}
+    {% include '@VivaceAdmin/CRUD/Association/edit_many_to_many.html.twig' %}
+{% endblock %}
+
+{% block vivace_admin_orm_many_to_one_widget %}
+    {% include '@VivaceAdmin/CRUD/Association/edit_many_to_one.html.twig' %}
+{% endblock %}
+
+{% block vivace_admin_orm_one_to_many_widget %}
+    {% include '@VivaceAdmin/CRUD/Association/edit_one_to_many.html.twig' %}
+{% endblock %}
+
+{% block vivace_type_model_widget %}
+    {#
+        This is not the best way to do if
+        TODO : improve this part
+    #}
+
+    {#model {{ vivace_admin.field_description.mappingtype }}#}
+
+    {% if vivace_admin.field_description is empty %}
+        {{ block('choice_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::ONE_TO_ONE') %}
+        {{ block('vivace_admin_orm_one_to_one_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::MANY_TO_ONE') %}
+        {{ block('vivace_admin_orm_many_to_one_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::MANY_TO_MANY') %}
+        {{ block('vivace_admin_orm_many_to_many_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::ONE_TO_MANY') %}
+        {{ block('vivace_admin_orm_one_to_many_widget') }}
+    {% else %}
+        {#INVALID MODE : {{ id }}#}
+        {{ block('choice_widget') }}
+    {% endif %}
+{% endblock %}
+
+{% block vivace_type_admin_widget %}
+    {#admin {{ vivace_admin.field_description.mappingtype }}#}
+    {% if vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::ONE_TO_ONE') %}
+        {{ block('vivace_admin_orm_one_to_one_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::MANY_TO_ONE') %}
+        {{ block('vivace_admin_orm_many_to_one_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::MANY_TO_MANY') %}
+        {{ block('vivace_admin_orm_many_to_many_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::ONE_TO_MANY') %}
+        {{ block('vivace_admin_orm_one_to_many_widget') }}
+    {% else %}
+        INVALID MODE : {{ id }}
+    {% endif %}
+{% endblock %}
+
+{% block vivace_type_collection_widget %}
+    {% if vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::ONE_TO_MANY') %}
+        {{ block('vivace_admin_orm_one_to_many_widget') }}
+    {% elseif vivace_admin.field_description.mappingtype == constant('Doctrine\\ORM\\Mapping\\ClassMetadata::MANY_TO_MANY') %}
+        {{ block('vivace_admin_orm_many_to_many_widget') }}
+    {% else %}
+        INVALID MODE : {{ id }} - type : CollectionType - mapping : {{ vivace_admin.field_description.mappingtype }}
+    {% endif %}
+{% endblock %}
+

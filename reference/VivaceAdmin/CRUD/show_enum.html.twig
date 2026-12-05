@@ -1,0 +1,23 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% extends '@VivaceAdmin/CRUD/base_show_field.html.twig' %}
+
+{% block field %}
+    {%- include '@VivaceAdmin/CRUD/display_enum.html.twig' with {
+        value: value,
+        use_value: field_description.option('use_value', false),
+        translation_domain: field_description.option('enum_translation_domain', null),
+    } only -%}
+{% endblock %}

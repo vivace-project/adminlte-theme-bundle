@@ -1,0 +1,36 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% extends '@VivaceAdmin/Pager/base_results.html.twig' %}
+
+{% block num_results %}
+    {# NEXT_MAJOR: Remove the `?? true` fallback, `PagerInterface::isDeterministic()` will be required. #}
+    {% if not (admin.datagrid.pager.isDeterministic ?? true) %}
+        {{ 'list_results_count_prefix'|trans({}, 'VivaceAdminBundle') }}
+    {% endif %}
+    {% trans with {'%count%': admin.datagrid.pager.countResults()} from 'VivaceAdminBundle' %}list_results_count{% endtrans %}
+    &nbsp;-&nbsp;
+{% endblock %}
+
+{% block num_pages %}
+    {{ admin.datagrid.pager.page }}
+    /
+    {# NEXT_MAJOR: Remove the `?? true` fallback, `PagerInterface::isDeterministic()` will be required. #}
+    {% if not (admin.datagrid.pager.isDeterministic ?? true) %}
+        ?
+    {% else %}
+        {{ admin.datagrid.pager.lastpage }}
+    {% endif %}
+    &nbsp;-&nbsp;
+{% endblock %}

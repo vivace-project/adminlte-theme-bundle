@@ -1,0 +1,57 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+<th{% if(is_diff|default(false)) %} class="diff"{% endif %}>
+    {%- block name -%}
+        {%- if field_description.label is not same as(false) -%}
+            {%- if field_description.translationDomain is same as(false) -%}
+                {{ field_description.label }}
+            {%- else -%}
+                {{ field_description.label|trans({}, field_description.translationDomain) }}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endblock -%}
+</th>
+<td>
+    {%- block field -%}
+        {% set collapse = field_description.option('collapse') %}
+        {%- if collapse -%}
+            <div class="vivace-readmore" {{ stimulus_controller('vivace-readmore', {
+                'collapsedHeight': collapse.height|default(40),
+                'moreText': collapse.more|default('read_more')|trans({}, 'VivaceAdminBundle'),
+                'lessText': collapse.less|default('read_less')|trans({}, 'VivaceAdminBundle'),
+            }) }}>
+                <div class="vivace-readmore-content" {{ stimulus_target('vivace-readmore', 'content') }}>
+                    {%- block field_value -%}
+                        {% if field_description.option('safe', false) %}{{ value|raw }}{% else %}{{ value|default('')|nl2br }}{% endif %}
+                    {%- endblock -%}
+                </div>
+                <button type="button"
+                        class="vivace-readmore-btn btn-link"
+                        {{ stimulus_target('vivace-readmore', 'button') }}
+                        {{ stimulus_action('vivace-readmore', 'toggle', 'click') }}></button>
+            </div>
+        {%- else -%}
+            {{- block('field_value') -}}
+        {%- endif -%}
+    {%- endblock -%}
+</td>
+
+{%- block field_compare -%}
+    {%- if value_compare is defined -%}
+        {% set value = value_compare %}
+        {% set object = object_compare %}
+        <td>{{- block('field') -}}</td>
+    {%- endif -%}
+{%- endblock -%}

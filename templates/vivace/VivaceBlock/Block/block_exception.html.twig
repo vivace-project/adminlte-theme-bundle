@@ -1,0 +1,15 @@
+{#
+    A block that failed, when the application renders block exceptions inline (vivace_block.exception, renderer
+    "inline"; the default "throw" raises them): an alert with the block's name and the message instead of headings.
+#}
+{% extends vivace_block.templates.block_base %}
+
+{% block block %}
+    <div class="alert alert-danger d-flex align-items-start gap-2 cms-block-exception" role="alert">
+        <i class="fas fa-triangle-exclamation mt-1" aria-hidden="true"></i>
+        <div>
+            <div class="fw-semibold">{{ block.name|default(block.type) }}</div>
+            <div class="small">{{ exception.message }}</div>
+        </div>
+    </div>
+{% endblock %}

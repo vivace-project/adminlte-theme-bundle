@@ -1,0 +1,355 @@
+{#
+    AdminLTE 4 layout of the Vivace admin. It keeps Vivace's blocks (they are the extension points applications
+    override) and places them in the AdminLTE 4 regions: app-header, app-sidebar (with the brand), app-main
+    (content header with title, breadcrumb and toolbar; content) and app-footer.
+#}
+{%- set _preview = block('preview') is defined ? block('preview')|trim : null %}
+{% set _form = block('form') is defined ? block('form')|trim : null %}
+{% set _show = block('show') is defined ? block('show')|trim : null %}
+{% set _list_table = block('list_table') is defined ? block('list_table')|trim : null %}
+{# after the table and before the panel, as the panel: see CRUD/base_list.html.twig #}
+{% set _list_filters_actions = block('list_filters_actions') is defined ? block('list_filters_actions')|trim : null %}
+{% set _list_filters = block('list_filters') is defined ? block('list_filters')|trim : null %}
+{% set _tab_menu = block('tab_menu') is defined ? block('tab_menu')|trim : null %}
+{% set _content = block('content') is defined ? block('content')|trim : null %}
+{% set _title = block('title') is defined ? block('title')|trim : null %}
+{% set _breadcrumb = block('breadcrumb') is defined ? block('breadcrumb')|trim : null %}
+{% set _actions = block('actions') is defined ? block('actions')|trim : null %}
+{% set _navbar_title = block('navbar_title') is defined ? block('navbar_title')|trim : null %}
+{% set _footer = block('footer')|trim %}
+{% set _use_select2 = adminlte4.select.enhanced %}
+{% set _sidebar_collapsed = app.request.cookies.has('vivace_sidebar_hide')
+    ? app.request.cookies.get('vivace_sidebar_hide') == '1'
+    : adminlte4.sidebar.collapsed -%}
+
+<!DOCTYPE html>
+<html {% block html_attributes %}lang="{{ app.request.locale }}"{% endblock %} data-adminlte4-color-mode="{{ adminlte4.color_mode.default }}" data-lte-color-mode="off"
+    {%- if adminlte4.skin.primary %} data-lte-primary="{{ adminlte4.skin.primary }}"{% endif %}>
+    <head>
+        {% block meta_tags %}
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="color-scheme" content="light dark">
+        {% endblock %}
+
+        {{ include('@VivaceAdminlteTheme/meta.html.twig') }}
+
+        {# before the first paint: the color mode (a dark page does not flash white) and the held sidebar #}
+        <script src="{{ asset('bundles/vivaceadminltetheme/head.js', 'vivace_admin') }}"></script>
+
+        {% block stylesheets %}
+            {% for stylesheet in vivace_config.getOption('stylesheets', []) %}
+                <link rel="stylesheet" href="{{ asset(stylesheet.path, stylesheet.package_name) }}">
+            {% endfor %}
+            {{- include('@VivaceAdminlteTheme/skin_colors.html.twig') }}
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block vivace_javascript_config %}
+            {% endblock %}
+
+            {% block vivace_javascript_pool %}
+                {# deferred scripts run in document order: the theme first (Stimulus application, Bootstrap), then
+                   the scripts that register on it (e.g. the datepicker of the form extensions) #}
+                {% for javascript in vivace_config.getOption('javascripts', []) %}
+                    <script src="{{ asset(javascript.path, javascript.package_name) }}" defer></script>
+                {% endfor %}
+            {% endblock %}
+        {% endblock %}
+
+        <title>
+        {% block vivace_head_title %}
+            {{ 'Admin'|trans({}, 'VivaceAdminBundle') }}
+
+            {% if _title is not empty %}
+                {{ _title|striptags|raw }}
+            {% else %}
+                {% if action is defined %}
+                    -
+                    {{ render_breadcrumbs_for_title(admin, action) }}
+                {% endif %}
+            {% endif %}
+        {% endblock %}
+        </title>
+    </head>
+    <body
+        {% block body_attributes -%}
+            class="vivace-bc layout-fixed sidebar-expand-lg bg-body-tertiary
+                {%- if adminlte4.layout.fixed_header %} fixed-header{% endif %}
+                {%- if adminlte4.layout.fixed_footer %} fixed-footer{% endif %}
+                {%- if adminlte4.layout.compact %} compact-mode{% endif %}
+                {%- if vivace_config.getOption('use_stickyforms') %} adminlte4-sticky-forms{% endif %}
+                {%- if _use_select2 %} vivace-select2{% endif %}
+                {%- if _sidebar_collapsed %} sidebar-collapse{% endif %}
+                {{- ' ' }}{% block admin_lte_skin_class %}{% if adminlte4.sidebar.mini %}sidebar-mini{% endif %}{% endblock %}"
+        {%- endblock -%}
+    >
+    <div class="app-wrapper">
+
+        {% block vivace_header %}
+            {% block vivace_header_noscript_warning %}
+                <noscript>
+                    <div class="alert alert-warning rounded-0 mb-0 noscript-warning">
+                        {{ 'noscript_warning'|trans({}, 'VivaceAdminBundle') }}
+                    </div>
+                </noscript>
+            {% endblock %}
+            {% block vivace_nav %}
+                <nav class="app-header navbar navbar-expand {{ adminlte4.skin.header.class }}"{% if adminlte4.skin.header.theme %} data-bs-theme="{{ adminlte4.skin.header.theme }}"{% endif %}>
+                    <div class="container-fluid">
+                        <ul class="navbar-nav">
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" role="button" data-lte-toggle="sidebar"
+                                   title="{{ 'toggle_navigation'|trans({}, 'VivaceAdminBundle') }}"
+                                   {{ stimulus_controller('adminlte4-sidebar') }}>
+                                    <i class="fas fa-bars" aria-hidden="true"></i>
+                                    <span class="visually-hidden">{{ 'toggle_navigation'|trans({}, 'VivaceAdminBundle') }}</span>
+                                </a>
+                            </li>
+                        </ul>
+
+                        {% if adminlte4.layout.breadcrumb == 'header' %}
+                            {# as Vivace: the breadcrumb in the header bar, in its colors; hidden on narrow screens #}
+                            <div class="adminlte4-header-breadcrumb d-none d-md-flex">
+                                {{- block('vivace_breadcrumb') -}}
+                            </div>
+                        {% endif %}
+
+                        <ul class="navbar-nav ms-auto">
+                            {# entries of the project (li.nav-item), e.g. AdminLTE's fullscreen switch #}
+                            {% block adminlte4_navbar_items %}{% endblock %}
+                            {% block adminlte4_fullscreen_toggle %}
+                                {% if adminlte4.layout.fullscreen %}
+                                    {# AdminLTE's fullscreen plugin; it shows the icon of the current state #}
+                                    <li class="nav-item">
+                                        <a class="nav-link" href="#" role="button" data-lte-toggle="fullscreen" title="{{ 'fullscreen.toggle'|trans({}, 'VivaceAdminlteThemeBundle') }}">
+                                            <i class="fas fa-expand" data-lte-icon="maximize" aria-hidden="true"></i>
+                                            <i class="fas fa-compress d-none" data-lte-icon="minimize" aria-hidden="true"></i>
+                                            <span class="visually-hidden">{{ 'fullscreen.toggle'|trans({}, 'VivaceAdminlteThemeBundle') }}</span>
+                                        </a>
+                                    </li>
+                                {% endif %}
+                            {% endblock %}
+                            {% block adminlte4_color_mode_toggle %}
+                                {% if adminlte4.color_mode.toggle %}
+                                    {{ include('@VivaceAdminlteTheme/color_mode_toggle.html.twig') }}
+                                {% endif %}
+                            {% endblock %}
+                        </ul>
+
+                        {% block vivace_top_nav_menu %}
+                            <ul class="navbar-nav">
+                                {% block vivace_top_nav_menu_add_block %}
+                                    {% set addBlock = include(get_global_template('add_block')) %}
+                                    {% if addBlock|trim is not empty %}
+                                        <li class="nav-item dropdown">
+                                            <a class="nav-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false"
+                                               title="{{ 'link_add'|trans({}, 'VivaceAdminBundle') }}">
+                                                <i class="fas fa-plus-square fa-fw" aria-hidden="true"></i>
+                                                <span class="visually-hidden">{{ 'link_add'|trans({}, 'VivaceAdminBundle') }}</span>
+                                            </a>
+                                            {{ addBlock|raw }}
+                                        </li>
+                                    {% endif %}
+                                {% endblock %}
+                                {% if app.user %}
+                                    {% block vivace_top_nav_menu_user_block %}
+                                        {% set userBlock = include(get_global_template('user_block')) %}
+                                        {% if userBlock|trim is not empty %}
+                                            <li class="nav-item dropdown user-menu">
+                                                <a class="nav-link" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
+                                                    <i class="fas fa-user fa-fw" aria-hidden="true"></i>
+                                                    <span class="d-none d-md-inline">{{ app.user.userIdentifier }}</span>
+                                                </a>
+                                                <ul class="dropdown-menu dropdown-menu-end dropdown-user">
+                                                    {{ userBlock|raw }}
+                                                </ul>
+                                            </li>
+                                        {% endif %}
+                                    {% endblock %}
+                                {% endif %}
+                            </ul>
+                        {% endblock %}
+                    </div>
+                </nav>
+            {% endblock vivace_nav %}
+        {% endblock vivace_header %}
+
+        {% block vivace_wrapper %}
+            {% block vivace_left_side %}
+                <aside class="app-sidebar {{ adminlte4.skin.sidebar.class }} shadow"{% if adminlte4.skin.sidebar.theme %} data-bs-theme="{{ adminlte4.skin.sidebar.theme }}"{% endif %}>
+                    <div class="sidebar-brand">
+                        {% block logo %}
+                            {{ include('@VivaceAdminlteTheme/brand.html.twig') }}
+                        {% endblock %}
+                    </div>
+                    <div class="sidebar-wrapper">
+                        {% block vivace_side_nav %}
+                            {% block vivace_sidebar_search %}
+                                {% if vivace_config.getOption('search') %}
+                                    <form action="{{ path('vivace_admin_search') }}" method="GET" class="adminlte4-sidebar-search" role="search">
+                                        {# a row like a menu entry: the icon on the line of the menu icons stays in the collapsed icon bar #}
+                                        <div class="adminlte4-sidebar-search-field">
+                                            <button class="adminlte4-sidebar-search-button" type="submit" title="{{ 'search_placeholder'|trans({}, 'VivaceAdminBundle') }}">
+                                                <i class="fas fa-search" aria-hidden="true"></i>
+                                                <span class="visually-hidden">{{ 'search_placeholder'|trans({}, 'VivaceAdminBundle') }}</span>
+                                            </button>
+                                            <input type="search" name="q" class="adminlte4-sidebar-search-input"
+                                                   value="{{ app.request.attributes.get('q', app.request.query.get('q', app.request.request.get('q'))) }}"
+                                                   placeholder="{{ 'search_placeholder'|trans({}, 'VivaceAdminBundle') }}"
+                                                   aria-label="{{ 'search_placeholder'|trans({}, 'VivaceAdminBundle') }}">
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            {% endblock vivace_sidebar_search %}
+
+                            {% block side_bar_before_nav %}{% endblock %}
+                            <nav class="mt-2" aria-label="{{ 'toggle_navigation'|trans({}, 'VivaceAdminBundle') }}" {{ stimulus_controller('adminlte4-sidebar-menu') }}>
+                                {% block side_bar_nav %}
+                                    {{ knp_menu_render('vivace_admin_sidebar', {template: get_global_template('knp_menu_template')}) }}
+                                {% endblock side_bar_nav %}
+                            </nav>
+                            {% block side_bar_after_nav %}
+                                {% set _side_bar_after_nav_content = block('side_bar_after_nav_content')|trim %}
+                                {% if _side_bar_after_nav_content is not empty %}
+                                    <div class="sidebar-footer">
+                                        {% block side_bar_after_nav_content %}{% endblock %}
+                                    </div>
+                                {% endif %}
+                            {% endblock %}
+                        {% endblock vivace_side_nav %}
+                    </div>
+                </aside>
+            {% endblock vivace_left_side %}
+
+            <main class="app-main">
+                {% block vivace_page_content %}
+                    <div class="app-content-header{% if adminlte4.layout.breadcrumb == 'header' %} adminlte4-breadcrumb-in-header{% endif %}">
+                        <div class="container-fluid">
+                            {% block vivace_page_content_header %}
+                                <div class="row align-items-center g-2">
+                                    <div class="col-sm">
+                                        {% block tab_menu_navbar_header %}
+                                            {% set _heading = _navbar_title is not empty ? _navbar_title : _title %}
+                                            {% if _heading is empty and admin is defined and admin.label is not empty %}
+                                                {% set _heading = admin.label|trans({}, admin.translationDomain) %}
+                                            {% endif %}
+                                            {% if _heading is not empty %}
+                                                <h1 class="h3 mb-0 adminlte4-page-title">{{ _heading|raw }}</h1>
+                                            {% endif %}
+                                        {% endblock %}
+                                    </div>
+                                    <div class="col-sm-auto">
+                                        {% if adminlte4.layout.breadcrumb == 'content' %}
+                                        {% block vivace_breadcrumb %}
+                                            {% if _breadcrumb is not empty or action is defined %}
+                                                <ol class="breadcrumb float-sm-end mb-0">
+                                                    {% if _breadcrumb is empty %}
+                                                        {% if action is defined %}
+                                                            {{ render_breadcrumbs(admin, action) }}
+                                                        {% endif %}
+                                                    {% else %}
+                                                        {{ _breadcrumb|raw }}
+                                                    {% endif %}
+                                                </ol>
+                                            {% endif %}
+                                        {% endblock vivace_breadcrumb %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% block vivace_page_content_nav %}
+                                    {% set _has_list_modes = admin is defined and action is defined and action == 'list' and admin.listModes|length > 1 %}
+                                    {% if _tab_menu is not empty or _actions is not empty or _list_filters_actions is not empty or _has_list_modes %}
+                                        <div class="adminlte4-toolbar d-flex flex-wrap align-items-center gap-2 mt-2">
+                                            <div class="me-auto">
+                                                {% if _tab_menu is not empty %}
+                                                    {{ _tab_menu|raw }}
+                                                {% endif %}
+                                            </div>
+
+                                            {% if _list_filters_actions is not empty %}
+                                                {{ _list_filters_actions|raw }}
+                                            {% endif %}
+
+                                            {% block vivace_admin_content_actions_wrappers %}
+                                                {# as Vivace: shown for any action, also one without a link (a button or a form of a
+                                                   project's action template); a menu from two links on #}
+                                                {% if _actions|replace({'<li>': '', '</li>': ''})|trim is not empty %}
+                                                    {% if _actions|split('</a>')|length > 2 %}
+                                                        <div class="dropdown adminlte4-actions">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                {{ 'link_actions'|trans({}, 'VivaceAdminBundle') }}
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                                {{ _actions|raw }}
+                                                            </ul>
+                                                        </div>
+                                                    {% else %}
+                                                        <ul class="adminlte4-actions adminlte4-actions-single list-unstyled d-flex flex-wrap gap-1 mb-0">
+                                                            {{ _actions|raw }}
+                                                        </ul>
+                                                    {% endif %}
+                                                {% endif %}
+                                            {% endblock vivace_admin_content_actions_wrappers %}
+
+                                            {% if _has_list_modes %}
+                                                {{ include('@VivaceAdminlteTheme/list_modes.html.twig') }}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                {% endblock vivace_page_content_nav %}
+                            {% endblock vivace_page_content_header %}
+                        </div>
+                    </div>
+
+                    <div class="app-content">
+                        <div class="container-fluid">
+                            {% block vivace_admin_content %}
+
+                                {% block notice %}
+                                    {% include '@VivaceTwig/FlashMessage/render.html.twig' %}
+                                {% endblock notice %}
+
+                                {% if _preview is not empty %}
+                                    <div class="vivace-ba-preview">{{ _preview|raw }}</div>
+                                {% endif %}
+
+                                {% if _content is not empty %}
+                                    <div class="vivace-ba-content">{{ _content|raw }}</div>
+                                {% endif %}
+
+                                {% if _show is not empty %}
+                                    <div class="vivace-ba-show">{{ _show|raw }}</div>
+                                {% endif %}
+
+                                {% if _form is not empty %}
+                                    <div class="vivace-ba-form">{{ _form|raw }}</div>
+                                {% endif %}
+
+                                {% if _list_filters is not empty %}
+                                    <div class="row">
+                                        {{ _list_filters|raw }}
+                                    </div>
+                                {% endif %}
+
+                                {% if _list_table is not empty %}
+                                    <div class="row">
+                                        {{ _list_table|raw }}
+                                    </div>
+                                {% endif %}
+                            {% endblock vivace_admin_content %}
+                        </div>
+                    </div>
+                {% endblock vivace_page_content %}
+            </main>
+        {% endblock vivace_wrapper %}
+
+        {% if _footer is not empty %}
+            <footer class="app-footer">
+                {% block footer %}{% endblock %}
+            </footer>
+        {% endif %}
+    </div>
+    </body>
+</html>

@@ -1,0 +1,9 @@
+{#
+    Example of an action of a project's own button template without a link: a form that posts. The theme shows it as
+    Vivace does (see the block vivace_admin_content_actions_wrappers of the layout).
+#}
+<li>
+    <form method="post" action="{{ admin.generateUrl('list') }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Archive</button>
+    </form>
+</li>

@@ -1,0 +1,150 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+{% if vivace_admin.field_description.hasassociationadmin %}
+    <div id="field_container_{{ id }}" class="field-container">
+        <span id="field_widget_{{ id }}" >
+            {% if vivace_admin.edit == 'inline' %}
+                {% if vivace_admin.inline == 'table' %}
+                    {% if form.children|length > 0 %}
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    {% for field_name, nested_field in (form.children|first).children %}
+                                        {% if field_name == '_delete' %}
+                                            <th>{{ 'action_delete'|trans({}, 'VivaceAdminBundle') }}</th>
+                                        {% else %}
+                                            <th
+                                                {% if nested_field.vars['required']|default(false) %}
+                                                    class="required"
+                                                {% endif %}
+                                            >
+                                                {{ nested_field.vars.label|trans({}, nested_field.vars['vivace_admin'].admin.translationDomain) }}
+                                            </th>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody class="vivace-ba-tbody">
+                                {% for nested_group_field_name, nested_group_field in form.children %}
+                                    <tr>
+                                        {% for field_name, nested_field in nested_group_field.children %}
+                                            <td
+                                                class="vivace-ba-td-{{ id }}-{{ field_name }} form-group control-group
+                                                {% if nested_field.vars.errors|default(false) %} error has-error vivace-ba-field-error{% endif %}"
+                                            >
+                                                {% if vivace_admin.field_description.associationadmin.hasformfielddescriptions(field_name) is defined %}
+                                                    {{ form_widget(nested_field) }}
+
+                                                    {% set dummy = nested_group_field.setrendered %}
+                                                {% else %}
+                                                    {{ form_widget(nested_field) }}
+                                                {% endif %}
+                                                {% if nested_field.vars.errors|default(false) %}
+                                                    <div class="help-block help-inline vivace-ba-field-error-messages">
+                                                        {{ form_errors(nested_field) }}
+                                                    </div>
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% endif %}
+                {% elseif form.children|length > 0 %}
+                    <div>
+                        {% for nested_group_field_name, nested_group_field in form.children %}
+                            {% for field_name, nested_field in nested_group_field.children %}
+                                {% if vivace_admin.field_description.associationadmin.hasformfielddescriptions(field_name) is defined %}
+                                    {{ form_row(nested_field) }}
+                                    {% set dummy = nested_group_field.setrendered %}
+                                {% else %}
+                                    {% if nested_field.vars.name == '_delete' %}
+                                        {{ form_row(nested_field, { 'label': ('action_delete'|trans({}, 'VivaceAdminBundle')) }) }}
+                                    {% else %}
+                                        {{ form_row(nested_field) }}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% else %}
+                {{ form_widget(form) }}
+            {% endif %}
+
+        </span>
+
+        {% if vivace_admin.edit == 'inline' %}
+
+            {% if vivace_admin.field_description.associationadmin.hasRoute('create')
+                and vivace_admin.field_description.associationadmin.hasAccess('create')
+                and btn_add %}
+                <span id="field_actions_{{ id }}" >
+                    <a
+                        href="{{ vivace_admin.field_description.associationadmin.generateUrl('create', vivace_admin.field_description.getOption('link_parameters', {})) }}"
+                        onclick="return start_field_retrieve_{{ id }}(this);"
+                        class="btn btn-success btn-sm vivace-ba-action"
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        title="{{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}"
+                        >
+                        <i class="fas fa-plus-circle"></i>
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        {{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}
+                    </a>
+                </span>
+            {% endif %}
+
+            {# include association code #}
+            {% include '@VivaceAdmin/CRUD/Association/edit_one_script.html.twig' %}
+
+        {% else %}
+            <span id="field_actions_{{ id }}" class="field-actions">
+                {% if vivace_admin.field_description.associationadmin.hasRoute('create')
+                    and vivace_admin.field_description.associationadmin.hasAccess('create')
+                    and btn_add %}
+                    <a
+                        href="{{ vivace_admin.field_description.associationadmin.generateUrl('create', vivace_admin.field_description.getOption('link_parameters', {})) }}"
+                        onclick="return start_field_dialog_form_add_{{ id }}(this);"
+                        class="btn btn-success btn-sm vivace-ba-action"
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        title="{{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}"
+                        >
+                        <i class="fas fa-plus-circle"></i>
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        {{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}
+                    </a>
+                    {% include '@VivaceAdmin/CRUD/Association/edit_modal.html.twig' %}
+                    {% include '@VivaceAdmin/CRUD/Association/edit_many_script.html.twig' %}
+                {% endif %}
+            </span>
+        {% endif %}
+    </div>
+{% endif %}
