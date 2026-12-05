@@ -1,0 +1,7 @@
+{#
+    The tag list as a project's list template that leaves out the row of filters under the column headers (e.g. its
+    own table_header from before the theme): a filter placed under a column ends up in the panel and its dropdown.
+#}
+{% extends '@VivaceAdmin/CRUD/base_list.html.twig' %}
+
+{% block adminlte4_list_filter_row %}{% endblock %}

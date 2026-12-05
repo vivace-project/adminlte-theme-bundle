@@ -1,0 +1,33 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% if admin.hasAccess('create') and admin.hasRoute('create') %}
+    {% if admin.subClasses is empty %}
+        <li>
+            <a class="vivace-action-element" href="{{ admin.generateUrl('create') }}">
+                <i class="fas fa-plus-circle" aria-hidden="true"></i>
+                {{ 'link_action_create'|trans({}, 'VivaceAdminBundle') }}
+            </a>
+        </li>
+    {% else %}
+        {% for subclass in admin.subclasses|keys %}
+            <li>
+                <a class="vivace-action-element" href="{{ admin.generateUrl('create', {'subclass': subclass}) }}">
+                    <i class="fas fa-plus-circle" aria-hidden="true"></i>
+                    {{ 'link_action_create'|trans({}, 'VivaceAdminBundle') }} {{ subclass|trans({}, admin.translationdomain) }}
+                </a>
+            </li>
+        {% endfor %}
+    {% endif %}
+{% endif %}

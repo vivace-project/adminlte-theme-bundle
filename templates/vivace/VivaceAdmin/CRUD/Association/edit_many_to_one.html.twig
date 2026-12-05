@@ -1,0 +1,48 @@
+{#
+    Many-to-one association: inline (the fields of the associated admin), as the short description of the selected
+    object with buttons for a list, a new object and removing (edit "list", shared with ModelListType in
+    @VivaceAdminlteTheme/association_list.html.twig), or as a select with a button that creates a new object in a
+    modal. All of it through the Stimulus controller "vivace-association".
+#}
+{% import '@VivaceAdminlteTheme/association.html.twig' as association %}
+{% if not vivace_admin.field_description.hasassociationadmin %}
+    {{ value|render_relation_element(vivace_admin.field_description) }}
+{% elseif vivace_admin.edit == 'inline' %}
+    {% for field_description in vivace_admin.field_description.associationadmin.formfielddescriptions %}
+        {{ form_row(form[field_description.name]) }}
+    {% endfor %}
+{% else %}
+    {% set association_admin = vivace_admin.field_description.associationadmin %}
+    {% set translation_domain_buttons = btn_translation_domain|default(null) is same as(false) ? false : btn_translation_domain|default(btn_catalogue) %}
+    {% if vivace_admin.edit == 'list' %}
+        {% embed '@VivaceAdminlteTheme/association_list.html.twig' with {
+            object_id: vivace_admin.value ? association_admin.id(vivace_admin.value) : null,
+        } %}
+            {% block association_list_buttons %}
+                {% import '@VivaceAdminlteTheme/association.html.twig' as association %}
+                {% if association_admin.hasRoute('list') and association_admin.hasAccess('list') and btn_list %}
+                    {{ association.button(association_admin.generateUrl('list', {select: true}|merge(vivace_admin.field_description.getOption('link_parameters', {}))), 'openList', 'fas fa-list', btn_list, translation_domain_buttons) }}
+                {% endif %}
+                {% if association_admin.hasRoute('create') and association_admin.hasAccess('create') and btn_add %}
+                    {{ association.button(association_admin.generateUrl('create', vivace_admin.field_description.getOption('link_parameters', {})), 'openAdd', 'fas fa-plus-circle', btn_add, translation_domain_buttons) }}
+                {% endif %}
+                {% if association_admin.hasRoute('delete') and association_admin.hasAccess('delete') and btn_delete %}
+                    {{ association.button('#', 'remove', 'fas fa-minus-circle', btn_delete, translation_domain_buttons) }}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+    {% else %}
+        <div id="field_container_{{ id }}" class="field-container" {{ stimulus_controller('vivace-association', {field: id, mode: 'model', retrieveUrl: association.retrieve_url(vivace_admin, id, app) ~ ''}) }}>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div id="field_widget_{{ id }}" class="flex-grow-1">
+                    {{ form_widget(form) }}
+                </div>
+                <span id="field_actions_{{ id }}" class="field-actions btn-group btn-group-sm">
+                    {% if vivace_admin.edit != 'admin' and association_admin.hasRoute('create') and association_admin.hasAccess('create') and btn_add %}
+                        {{ association.button(association_admin.generateUrl('create', vivace_admin.field_description.getOption('link_parameters', {})), 'openAdd', 'fas fa-plus-circle', btn_add, translation_domain_buttons) }}
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}

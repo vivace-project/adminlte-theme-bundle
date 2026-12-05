@@ -1,0 +1,24 @@
+{#
+    Vivace's meta tags for its scripts, as the theme's layouts render them (a project's own layout includes this
+    template): vivace-config, Vivace's options, which its controller vivace-confirm-exit reads when app.js registers it
+    (it does not load without them); vivace-translations, Vivace's texts and the theme's for its scripts (ADMINLTE4_*,
+    read by assets/js/lib/label.js; without them the scripts show English).
+#}
+<meta name="vivace-config" content='{{ {
+    SKIN: null,
+    CONFIRM_EXIT: vivace_config.getOption('confirm_exit'),
+    USE_SELECT2: adminlte4.select.enhanced,
+    USE_ICHECK: false,
+    USE_STICKYFORMS: vivace_config.getOption('use_stickyforms'),
+    DEBUG: vivace_config.getOption('js_debug'),
+}|json_encode()|raw }}'
+>
+<meta name="vivace-translations" content='{{ {
+    CONFIRM_EXIT: 'confirm_exit'|trans({}, 'VivaceAdminBundle'),
+    ADMINLTE4_CLOSE: 'modal.close'|trans({}, 'VivaceAdminlteThemeBundle'),
+    ADMINLTE4_SAVE: 'inline_edit.save'|trans({}, 'VivaceAdminlteThemeBundle'),
+    ADMINLTE4_CANCEL: 'inline_edit.cancel'|trans({}, 'VivaceAdminlteThemeBundle'),
+    ADMINLTE4_LOADING: 'loading_information'|trans({}, 'VivaceAdminBundle'),
+    ADMINLTE4_REQUEST_FAILED: 'request.failed'|trans({}, 'VivaceAdminlteThemeBundle'),
+}|json_encode()|raw }}'
+>

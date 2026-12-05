@@ -1,0 +1,400 @@
+{#
+    List page: the filters as a card above the table, the table in a card with batch actions, export and pager in its
+    footer, the filter selection as a dropdown in the toolbar of the content header. Block names as in Vivace.
+
+    Filters with the option "adminlte4_position" "column" (or the theme option list.filter_position) show in a row
+    under the column headers instead (adminlte4_filter_placement(), resolved once below). The layouts render
+    list_table first, then list_filters_actions and list_filters: the table renders these filters, and the dropdown
+    and the panel both take the ones that are left (adminlte4_panel_filters()); a filter whose column the list does not render (e.g. a
+    project's own table_header) ends up in the panel and its dropdown as well.
+#}
+{% extends base_template %}
+
+{%- block actions -%}
+    {% include '@VivaceAdmin/CRUD/action_buttons.html.twig' %}
+{%- endblock -%}
+
+{%- block tab_menu -%}
+    {{ knp_menu_render(admin.sidemenu(action), {
+        currentClass: 'active',
+        template: get_global_template('tab_menu_template'),
+    }, 'twig') }}
+{%- endblock -%}
+
+{% block title %}
+    {{ admin.isChild and admin.parent.subject ? 'title_edit'|trans({'%name%': admin.parent.toString(admin.parent.subject)|u.truncate(15, '...')}, 'VivaceAdminBundle') : '' }}
+{% endblock %}
+
+{% block navbar_title %}
+    {{ admin.isChild and admin.parent.subject ? 'title_edit'|trans({'%name%': admin.parent.toString(admin.parent.subject)|u.truncate(100, '...')}, 'VivaceAdminBundle') : '' }}
+{% endblock %}
+
+{# outside the blocks, so overriding one of them does not break the others #}
+{% set datagrid_has_results = admin.datagrid.results|length > 0 %}
+{# the filter form (list_filters), which the fields outside it name in their attribute "form" #}
+{% set filter_form_id = 'filter-form-' ~ admin.uniqid %}
+{# where the filters show, for the table, the dropdown and the panel #}
+{% set filter_placement = adminlte4_filter_placement(admin, app.request.isXmlHttpRequest) %}
+
+{% block list_table %}
+    <div class="col-12">
+        {% if filter_placement.columns %}
+            {% form_theme form get_admin_template('filter', admin.code) %}
+        {% endif %}
+        {% set batchactions = admin.batchactions %}
+        {% set has_batch = admin.hasRoute('batch') and batchactions|length > 0 %}
+        {% if has_batch %}
+            <form action="{{ admin.generateUrl('batch', {filter: admin.filterParameters}) }}" method="POST" {{ stimulus_controller('vivace-batch') }}>
+                <input type="hidden" name="_vivace_csrf_token" value="{{ csrf_token }}">
+        {% endif %}
+
+        <div class="card card-outline card-primary mb-3">
+            <div class="card-body p-0{% if datagrid_has_results %} table-responsive{% endif %}">
+                {{ vivace_block_render_event('vivace.admin.list.table.top', {admin: admin}) }}
+
+                {% block list_header %}{% endblock %}
+
+                {% if datagrid_has_results %}
+                    {% block table %}
+                        <table class="table table-striped table-hover align-middle mb-0 vivace-ba-list">
+                            {% block table_header %}
+                                <thead>
+                                    <tr class="vivace-ba-list-field-header">
+                                        {% for field_description in admin.list.getElements() %}
+                                            {% if admin.hasRoute('batch') and field_description.name == constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_BATCH') and batchactions|length > 0 %}
+                                                <th class="vivace-ba-list-field-header vivace-ba-list-field-header-batch">
+                                                    {# in an empty list disabled (nothing to select), so the columns stay where they are #}
+                                                    <input type="checkbox" id="list_batch_checkbox" class="form-check-input"
+                                                           aria-label="{{ 'all_elements'|trans({}, 'VivaceAdminBundle') }}"
+                                                           {%- if not datagrid_has_results %} disabled{% endif %}
+                                                           {{ stimulus_target('vivace-batch', 'all') }} {{ stimulus_action('vivace-batch', 'toggleAll', 'change') }}>
+                                                </th>
+                                            {% elseif field_description.name == constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_SELECT') %}
+                                                <th class="vivace-ba-list-field-header vivace-ba-list-field-header-select"></th>
+                                            {% elseif field_description.name == constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS') and app.request.isXmlHttpRequest %}
+                                                {# action buttons are hidden in the list of a modal #}
+                                            {% elseif field_description.getOption('ajax_hidden') == true and app.request.isXmlHttpRequest %}
+                                                {# fields with the option ajax_hidden are hidden in the list of a modal #}
+                                            {% else %}
+                                                {% set sortable = false %}
+                                                {% if field_description.option('sortable', false) %}
+                                                    {% set sortable = true %}
+                                                    {% set sort_parameters = admin.datagrid.sortparameters(field_description) %}
+                                                    {% set current = admin.datagrid.values[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_BY')] is defined
+                                                        and (admin.datagrid.values[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_BY')] == field_description
+                                                            or admin.datagrid.values[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_BY')].name == sort_parameters.filter[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_BY')]) %}
+                                                    {% set sort_active_class = current ? 'vivace-ba-list-field-order-active' : '' %}
+                                                    {% set sort_by = current ? admin.datagrid.values[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_ORDER')] : field_description.option(constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_ORDER'), sort_parameters.filter[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::SORT_ORDER')]) %}
+                                                {% endif %}
+                                                <th class="vivace-ba-list-field-header-{{ field_description.type }}{% if sortable %} vivace-ba-list-field-header-order-{{ sort_by|lower }} {{ sort_active_class }}{% endif %}{% if field_description.option('header_class') %} {{ field_description.option('header_class') }}{% endif %}"
+                                                    {%- if field_description.option('header_style') %} style="{{ field_description.option('header_style') }}"{% endif %}
+                                                    {%- if sortable and current %} aria-sort="{{ sort_by|lower == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                                    {% if sortable %}
+                                                        <a href="{{ admin.generateUrl(action|default('list'), sort_parameters|merge({_list_mode: admin.getListMode()})) }}">
+                                                    {% endif %}
+                                                    {% if field_description.getOption('label_icon') %}
+                                                        <span class="vivace-ba-list-field-header-label-icon">
+                                                            {{ field_description.getOption('label_icon')|parse_icon }}
+                                                        </span>
+                                                    {% endif %}
+                                                    {% if field_description.label is not same as(false) %}
+                                                        {% if field_description.translationDomain is same as(false) %}
+                                                            {{ field_description.label }}
+                                                        {% else %}
+                                                            {{ field_description.label|trans({}, field_description.translationDomain) }}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    {% if sortable %}</a>{% endif %}
+                                                </th>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tr>
+                                    {% if filter_placement.columns %}
+                                        {% block adminlte4_list_filter_row %}
+                                            {# a cell per column of the header row; Enter or a choice applies the filters
+                                               and each one clears itself, so the row has no buttons #}
+                                            <tr class="adminlte4-list-filters" {{ stimulus_controller('adminlte4-list-filter', {form: filter_form_id}) }} data-action="change->adminlte4-list-filter#change focusout->adminlte4-list-filter#leave keydown.enter->adminlte4-list-filter#enter">
+                                                {% for field_description in admin.list.getElements() %}
+                                                    {% if app.request.isXmlHttpRequest and (field_description.name == constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS') or field_description.getOption('ajax_hidden') == true) %}
+                                                        {# not in the list of a modal, as in the header row #}
+                                                    {% else %}
+                                                        {% set column_filter = filter_placement.columns[field_description.name] ?? null %}
+                                                        <td>
+                                                            {% if column_filter and not form[column_filter.formName].children['value'].rendered %}
+                                                                {% include '@VivaceAdminlteTheme/list_filter.html.twig' with {filter: column_filter} %}
+                                                            {% endif %}
+                                                        </td>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </tr>
+                                        {% endblock %}
+                                    {% endif %}
+                                </thead>
+                            {% endblock %}
+
+                            {% block table_body %}
+                                <tbody>
+                                    {% include get_admin_template('outer_list_rows_' ~ admin.getListMode(), admin.code) %}
+                                </tbody>
+                            {% endblock %}
+
+                            {% block table_footer %}
+                            {% endblock %}
+                        </table>
+                    {% endblock %}
+                {% else %}
+                    {# No results: the table with its header (the box that selects all rows disabled) and one row over all
+                       columns, which says why the list is empty and what to do. #}
+                    {% set column_count = 0 %}
+                    {% for field_description in admin.list.getElements() %}
+                        {% if not (app.request.isXmlHttpRequest and (field_description.name == constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS') or field_description.getOption('ajax_hidden') == true)) %}
+                            {% set column_count = column_count + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                    <table class="table align-middle mb-0 vivace-ba-list adminlte4-list-empty">
+                        {{ block('table_header') }}
+                        <tbody>
+                            <tr>
+                                <td colspan="{{ max(column_count, 1) }}" class="text-center text-body-secondary py-5">
+                                    {% block no_result_content %}
+                                        {% if admin.datagrid.pager.countResults() > 0 %}
+                                            {# a page after the last one #}
+                                            <i class="fas fa-circle-info fs-4 d-block mb-2" aria-hidden="true"></i>
+                                            <p class="mb-2">{{ 'no_result'|trans({}, 'VivaceAdminBundle') }}</p>
+                                            <a href="{{ admin.generateUrl(action|default('list'), admin.datagrid.getPaginationParameters(1)) }}">
+                                                {{- 'go_to_the_first_page'|trans({}, 'VivaceAdminBundle') -}}
+                                            </a>
+                                        {% elseif admin.datagrid.hasActiveFilters() %}
+                                            <i class="fas fa-filter-circle-xmark fs-4 d-block mb-2" aria-hidden="true"></i>
+                                            <p class="mb-2">{{ 'list.empty.filtered'|trans({}, 'VivaceAdminlteThemeBundle') }}</p>
+                                            <a class="btn btn-sm btn-outline-secondary" href="{{ admin.generateUrl(action|default('list'), {filters: 'reset'}) }}">
+                                                {{- 'link_reset_filter'|trans({}, 'VivaceAdminBundle') -}}
+                                            </a>
+                                        {% else %}
+                                            <i class="fas fa-inbox fs-4 d-block mb-2" aria-hidden="true"></i>
+                                            <p class="mb-2">{{ 'list.empty.none'|trans({}, 'VivaceAdminlteThemeBundle') }}</p>
+                                            {% if not app.request.xmlHttpRequest %}
+                                                <ul class="list-unstyled d-flex flex-wrap justify-content-center gap-3 mb-0">
+                                                    {%- include get_admin_template('button_create', admin.code) -%}
+                                                </ul>
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endblock %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                {% endif %}
+
+                {{ vivace_block_render_event('vivace.admin.list.table.bottom', {admin: admin}) }}
+            </div>
+
+            {% block list_footer %}
+                {% if datagrid_has_results %}
+                    <div class="card-footer">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            {% if not app.request.isXmlHttpRequest %}
+                                {% if admin.hasRoute('batch') and batchactions|length > 0 %}
+                                    {% block batch %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            {% block batch_actions %}
+                                                <div class="form-check mb-0">
+                                                    <input type="checkbox" class="form-check-input" name="all_elements" id="{{ admin.uniqid }}_all_elements">
+                                                    <label class="form-check-label" for="{{ admin.uniqid }}_all_elements">
+                                                        {# Vivace's prefix ("at least") when the pager cannot count exactly (SimplePager);
+                                                           PagerInterface declares isDeterministic() only with an @method annotation until
+                                                           2.0, so a project's own pager may lack it #}
+                                                        {{ 'all_elements'|trans({}, 'VivaceAdminBundle') }} ({% if not (admin.datagrid.pager.isDeterministic ?? true) %}{{ 'list_results_count_prefix'|trans({}, 'VivaceAdminBundle') }} {% endif %}{{ admin.datagrid.pager.countResults() }})
+                                                    </label>
+                                                </div>
+                                                {# a menu like "export": each action is a submit button named "action", as Vivace's
+                                                   select was (a project that overrides this block brings its own submit button) #}
+                                                <div class="dropdown">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                        <i class="fas fa-list-check" aria-hidden="true"></i>
+                                                        {{ 'batch.action'|trans({}, 'VivaceAdminlteThemeBundle') }}
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        {% for action, options in batchactions %}
+                                                            <li>
+                                                                <button type="submit" name="action" value="{{ action }}" class="dropdown-item">
+                                                                    {% if options.translation_domain is defined and options.translation_domain is same as(false) %}
+                                                                        {{ options.label }}
+                                                                    {% else %}
+                                                                        {{ options.label|trans({}, options.translation_domain ?? admin.translationDomain) }}
+                                                                    {% endif %}
+                                                                </button>
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                </div>
+                                            {% endblock %}
+                                        </div>
+                                    {% endblock %}
+                                {% endif %}
+
+                                <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                    {% if admin.hasRoute('export') and admin.hasAccess('export') and export_formats|length %}
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="fas fa-share-square" aria-hidden="true"></i>
+                                                {{ 'label_export_download'|trans({}, 'VivaceAdminBundle') }}
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                {% for format in export_formats %}
+                                                    <li>
+                                                        <a class="dropdown-item" href="{{ admin.generateUrl('export', admin.datagrid.paginationparameters(0) + {format: format}) }}">
+                                                            <i class="fas fa-file-arrow-down fa-fw" aria-hidden="true"></i>
+                                                            {{ ('export_format_' ~ format)|trans({}, 'VivaceAdminBundle') }}
+                                                        </a>
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    {% endif %}
+                                    {% block pager_results %}
+                                        {% include get_admin_template('pager_results', admin.code) %}
+                                    {% endblock %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% block pager_links %}
+                            {% if admin.datagrid.pager.haveToPaginate() %}
+                                <nav class="mt-2" aria-label="{{ 'label_per_page'|trans({}, 'VivaceAdminBundle') }}">
+                                    {% include get_admin_template('pager_links', admin.code) %}
+                                </nav>
+                            {% endif %}
+                        {% endblock %}
+                    </div>
+                {% endif %}
+            {% endblock %}
+        </div>
+
+        {% if has_batch %}
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block list_filters_actions %}
+    {# the filters of the panel (the same as there); those under the column headers are always visible #}
+    {% set displayableFilters = adminlte4_panel_filters(admin, form, filter_placement)|filter(filter => filter.showFilter|default(filter.option('show_filter')) is not same as(false)) %}
+    {%- if displayableFilters|length %}
+        <div class="dropdown vivace-actions" id="filter-list-{{ admin.uniqid() }}" {{ stimulus_controller('vivace-filter-list', {}, {active: 'active'}, {'vivace-filter': '#filter-container-' ~ admin.uniqid()}) }}>
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle vivace-ba-action" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                <i class="fas fa-filter" aria-hidden="true"></i>
+                {{ 'link_filters'|trans({}, 'VivaceAdminBundle') }}
+                <span class="badge text-bg-primary" {{ stimulus_target('vivace-filter-list', 'counter') }}></span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-scrollable">
+                {% for filter in displayableFilters %}
+                    {% set filterDisplayed = filter.isActive() or filter.showFilter|default(filter.option('show_filter')) is same as(true) %}
+                    <li>
+                        <a href="#" class="dropdown-item vivace-toggle-filter vivace-ba-action{% if filterDisplayed %} active{% endif %}" data-filter="filter-{{ admin.uniqid }}-{{ filter.name }}"
+                           {{ stimulus_target('vivace-filter-list', 'field') }} {{ stimulus_action('vivace-filter-list', 'toggle:prevent:stop', 'click') }}>
+                            <i class="far fa-fw" aria-hidden="true"></i>
+                            {% if filter.label is not same as(false) %}
+                                {% if filter.translationDomain is same as(false) %}
+                                    {{ filter.label }}
+                                {% elseif filter.labelTranslationParameters is defined %}
+                                    {{ filter.label|trans(filter.labelTranslationParameters, filter.translationDomain ?? admin.translationDomain) }}
+                                {% else %}
+                                    {{ filter.label|trans(filter.option('label_translation_parameters', {}), filter.translationDomain ?? admin.translationDomain) }}
+                                {% endif %}
+                            {% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif -%}
+{% endblock %}
+
+{% block list_filters %}
+    {% if admin.datagrid.filters %}
+        {% form_theme form get_admin_template('filter', admin.code) %}
+        {# The filters the list has not rendered under a column header (as in the dropdown of
+           list_filters_actions); shown as Vivace's Datagrid::hasDisplayableFilters() decides, for these filters only.
+           The form stays when none is left: the filters of the list belong to it. #}
+        {% set panel_filters = adminlte4_panel_filters(admin, form, filter_placement) %}
+        {% set panel_displayed = panel_filters|filter(filter => (filter.isActive() and filter.option('show_filter') is null) or filter.option('show_filter') is same as(true))|length > 0 %}
+        <div class="col-12 vivace-filters-box" id="filter-container-{{ admin.uniqid() }}"
+             {{ stimulus_controller('vivace-filter', {defaultValues: admin.defaultFilterParameters|json_encode}, {}, {'vivace-filter-list': '#filter-list-' ~ admin.uniqid()}) }}
+             {%- if not panel_displayed %} hidden{% endif %}>
+            <div class="card card-outline card-secondary mb-3">
+                <div class="card-body">
+                    <form id="{{ filter_form_id }}" class="vivace-filter-form{{ admin.isChild and 1 == admin.datagrid.filters|length ? ' d-none' : '' }}"
+                          action="{{ admin.generateUrl(action|default('list')) }}" method="GET" role="search"
+                          {{ stimulus_target('vivace-filter', 'form') }} {{ stimulus_action('vivace-filter', 'prepareSubmit', 'submit') }}>
+                        {{ form_errors(form) }}
+                        <div class="row g-3">
+                            <div class="col-lg-9">
+                                {% set withAdvancedFilter = false %}
+                                {% for filter in panel_filters %}
+                                    {% set filterDisplayed = filter.isActive() or filter.showFilter|default(filter.option('show_filter')) is same as(true) %}
+                                    {% set filterCanBeDisplayed = filter.option('show_filter') is not same as(false) %}
+                                    <div class="row g-2 align-items-start mb-2 {% block vivace_list_filter_group_class %}{% endblock %}" id="filter-{{ admin.uniqid }}-{{ filter.name }}"
+                                         {{ stimulus_target('vivace-filter', 'group') }}{% if not filterDisplayed %} hidden{% endif %}>
+                                        <div class="col-sm-3">
+                                            {% if filter.label is not same as(false) %}
+                                                <label for="{{ form[filter.formName].children['value'].vars.id }}" class="col-form-label">
+                                                    {% if filter.translationDomain is same as(false) %}
+                                                        {{ filter.label }}
+                                                    {% else %}
+                                                        {{ filter.label|trans(filter.option('label_translation_parameters', {}), filter.translationDomain ?? admin.translationDomain) }}
+                                                    {% endif %}
+                                                </label>
+                                            {% endif %}
+                                        </div>
+                                        {% set attr = form[filter.formName].children['type'].vars.attr|default({}) %}
+                                        <div class="col-sm-3 advanced-filter" {{ stimulus_target('vivace-filter', 'advanced') }}{% if not field_value(form[filter.formName].children['type']) %} hidden{% endif %}>
+                                            {{ form_widget(form[filter.formName].children['type'], {attr: attr}) }}
+                                        </div>
+                                        <div class="col">
+                                            {{ form_widget(form[filter.formName].children['value']) }}
+                                        </div>
+                                        {% if filterCanBeDisplayed %}
+                                            <div class="col-auto">
+                                                <button type="button" class="btn btn-link text-body-secondary px-1 vivace-ba-action" title="{{ 'link_reset_filter'|trans({}, 'VivaceAdminBundle') }}"
+                                                        {{ stimulus_action('vivace-filter', 'hideFilter', 'click', {id: 'filter-' ~ admin.uniqid ~ '-' ~ filter.name}) }}>
+                                                    <i class="fas fa-minus-circle" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if filter.withAdvancedFilter|default(filter.option('advanced_filter')) %}
+                                        {% set withAdvancedFilter = true %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="col-lg-3">
+                                <input type="hidden" name="filter[{{ constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::PAGE') }}]" id="filter__page" value="1">
+                                {% set foo = form[constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::PAGE')].setRendered() %}
+                                {{ form_rest(form) }}
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="submit" class="btn btn-primary" {{ stimulus_target('vivace-filter', 'submitter') }}>
+                                        <i class="fas fa-filter" aria-hidden="true"></i> {{ 'btn_filter'|trans({}, 'VivaceAdminBundle') }}
+                                    </button>
+                                    <a class="btn btn-outline-secondary" href="{{ admin.generateUrl(action|default('list'), {filters: 'reset'}) }}">
+                                        {{ 'link_reset_filter'|trans({}, 'VivaceAdminBundle') }}
+                                    </a>
+                                </div>
+                                {% if withAdvancedFilter %}
+                                    <div class="mt-2">
+                                        <a href="#" {{ stimulus_action('vivace-filter', 'toggleAdvanced', 'click') }}>
+                                            <i class="fas fa-cogs" aria-hidden="true"></i>
+                                            {{ 'btn_advanced_filters'|trans({}, 'VivaceAdminBundle') }}
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% for paramKey, paramValue in admin.persistentParameters %}
+                            <input type="hidden" name="{{ paramKey }}" value="{{ paramValue }}">
+                        {% endfor %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

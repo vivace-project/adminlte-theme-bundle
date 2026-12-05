@@ -1,0 +1,18 @@
+{#
+    Layout without header, sidebar and breadcrumb (e.g. for a page in a popup window): only the content. Vivace adds
+    an inline style for AdminLTE 2's ".content"; here the class "adminlte4-empty-layout" does the same.
+#}
+{% extends get_global_template('layout') %}
+
+{% block vivace_header %}{% endblock %}
+{% block vivace_left_side %}{% endblock %}
+{% block vivace_nav %}{% endblock %}
+{% block vivace_breadcrumb %}{% endblock %}
+
+{% block vivace_wrapper %}
+    <main class="app-main adminlte4-empty-layout">
+        {% block vivace_page_content %}
+            {{ parent() }}
+        {% endblock %}
+    </main>
+{% endblock %}

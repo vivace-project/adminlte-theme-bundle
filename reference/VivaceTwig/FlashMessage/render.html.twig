@@ -1,0 +1,61 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% set collapse = collapse|default(1) %}
+
+{% for type in vivace_flashmessages_types() %}
+    {% set messages = vivace_flashmessages_get(type) %}
+    {% if messages|length > collapse and collapse > 0 %}
+        <div class="alert alert-{{ vivace_flashmessages_class(type, 'default') }} alert-dismissible collapsed-box">
+            <button
+                    type="button"
+                    class="close"
+                    data-dismiss="alert"
+                    aria-hidden="true"
+                    aria-label="{{ 'message_close'|trans({}, 'VivaceTwigBundle') }}">
+                &times;
+            </button>
+            <input type="checkbox" class="read-more-state" id="toggle-more-{{ loop.index }}" />
+            <div class="read-more-wrap">
+                {% for message in messages %}
+                    {% if loop.index > collapse %}
+                        <span class="read-more-target">{{ message|raw }}</span>
+                    {% else %}
+                        {{ message|raw }}
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <label for="toggle-more-{{ loop.index }}" class="read-more-trigger">
+                <span class="more">{{ 'more'|trans({}, 'VivaceTwigBundle') }} &#9660;</span>
+                <span class="less hide">{{ 'less'|trans({}, 'VivaceTwigBundle') }} &#9650;</span>
+                <span class="badge badge-default">{{ messages|length }}</span>
+            </label>
+        </div>
+    {% elseif messages|length > 0 %}
+        {% for message in messages %}
+            <div class="alert alert-{{ vivace_flashmessages_class(type, 'default') }} alert-dismissable">
+                <button
+                    type="button"
+                    class="close"
+                    data-dismiss="alert"
+                    aria-hidden="true"
+                    aria-label="{{ 'message_close'|trans({}, 'VivaceTwigBundle') }}">
+                    &times;
+                </button>
+                {{ message|raw }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endfor %}

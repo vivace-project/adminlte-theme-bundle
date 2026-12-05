@@ -1,0 +1,25 @@
+{#
+    Brand of the sidebar: logo and text. Logo variants (option brand.logo, resolved in adminlte4.brand.logos with
+    their fallbacks, see ThemeExtension): "light" and "dark" for the background of the sidebar, "mini_light" and
+    "mini_dark" for the collapsed sidebar. Variants that differ are all rendered; CSS shows the one for the current
+    color mode and sidebar state.
+#}
+{% set _logo_content = vivace_config.getOption('logo_content') %}
+{% set _text = adminlte4.brand.name %}
+{% set _logos = adminlte4.brand.logos %}
+<a href="{{ adminlte4.brand.url ?? path('vivace_admin_dashboard') }}" class="brand-link">
+    {% if _logo_content in ['icon', 'all'] and _logos.light %}
+        {% for size, variants in {full: {light: _logos.light, dark: _logos.dark}, mini: {light: _logos.mini_light, dark: _logos.mini_dark}} %}
+            {% if variants.light == variants.dark %}
+                <img src="{{ asset(variants.light) }}" alt="{{ _text }}" class="brand-image adminlte4-logo adminlte4-logo-{{ size }}">
+            {% else %}
+                {% for variant, src in variants %}
+                    <img src="{{ asset(src) }}" alt="{{ _text }}" class="brand-image adminlte4-logo adminlte4-logo-{{ size }} adminlte4-logo-{{ variant }}">
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% if _logo_content in ['text', 'all'] %}
+        <span class="brand-text fw-light">{{ _text }}</span>
+    {% endif %}
+</a>

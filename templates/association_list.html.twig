@@ -1,0 +1,48 @@
+{#
+    The list mode of a many-to-one association, shared by Vivace's ModelListType (form_admin_fields.html.twig) and the
+    option edit "list" of a model field (CRUD/Association/edit_many_to_one.html.twig): the short description of the
+    selected object, the buttons around it and the hidden field with its id, all through the Stimulus controller
+    "vivace-association". The buttons differ between Vivace's two templates (routes, link parameters, an edit
+    button), so the including template fills the block association_list_buttons (with embed).
+
+    Internal to the theme: a project changes the widget through Vivace's block vivace_type_model_list_widget or template
+    edit_many_to_one.html.twig, as without the theme.
+
+    Variables: those of the form widget (id, form, vivace_admin), object_id (the selected object's identifier, null
+    without one).
+#}
+{% import '@VivaceAdminlteTheme/association.html.twig' as association %}
+{% set _association_admin = vivace_admin.field_description.associationadmin %}
+{% set _placeholder = vivace_admin.field_description.option('placeholder', 'short_object_description_placeholder') %}
+<div id="field_container_{{ id }}" class="field-container" {{ stimulus_controller('vivace-association', {
+    field: id,
+    mode: 'list',
+    shortUrl: association.short_url(vivace_admin, '__OBJECT_ID__', app) ~ '',
+    editUrl: _association_admin.hasRoute('edit') and _association_admin.hasAccess('edit') ? _association_admin.generateUrl('edit', {(_association_admin.idParameter): '__OBJECT_ID__'}) : '',
+    placeholder: _placeholder|trans({}, 'VivaceAdminBundle'),
+    loading: 'loading_information'|trans({}, 'VivaceAdminBundle'),
+}) }}>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span id="field_widget_{{ id }}" class="field-short-description" {{ stimulus_target('vivace-association', 'description') }}>
+            {% if object_id is not null %}
+                {{ render(association.short_url(vivace_admin, object_id, app)) }}
+            {% elseif _placeholder %}
+                <span class="inner-field-short-description text-body-secondary">
+                    {{ _placeholder|trans({}, 'VivaceAdminBundle') }}
+                </span>
+            {% endif %}
+        </span>
+        <span id="field_actions_{{ id }}" class="field-actions btn-group btn-group-sm">
+            {% block association_list_buttons %}{% endblock %}
+        </span>
+    </div>
+    <span class="d-none">
+        {# A hidden field cannot be required: the browser could not focus it to report the error. A select box there
+           (a model field) needs no Tom Select. #}
+        {{ form_widget(form, {required: false, attr: {
+            'data-vivace-association-target': 'input',
+            'data-action': 'change->vivace-association#refresh',
+            'data-vivace-select2': 'false',
+        }}) }}
+    </span>
+</div>
