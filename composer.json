@@ -1,0 +1,81 @@
+{
+    "name": "vivace-project/adminlte-theme-bundle",
+    "description": "AdminLTE 4 theme (Bootstrap 5, no jQuery) for the Vivace admin",
+    "license": "MIT",
+    "type": "symfony-bundle",
+    "keywords": [
+        "admin",
+        "adminlte",
+        "bootstrap",
+        "symfony",
+        "theme",
+        "vivace"
+    ],
+    "authors": [
+        {
+            "name": "Vivace contributors",
+            "homepage": "https://github.com/vivace-project/adminlte-theme-bundle/graphs/contributors"
+        }
+    ],
+    "homepage": "https://vivace-project.org/",
+    "support": {
+        "issues": "https://github.com/vivace-project/adminlte-theme-bundle/issues",
+        "source": "https://github.com/vivace-project/adminlte-theme-bundle",
+        "security": "https://github.com/vivace-project/adminlte-theme-bundle/security/policy"
+    },
+    "require": {
+        "php": "^8.4",
+        "symfony/config": "^7.4 || ^8.1",
+        "symfony/dependency-injection": "^7.4 || ^8.1",
+        "symfony/deprecation-contracts": "^3.0",
+        "symfony/form": "^7.4 || ^8.1",
+        "symfony/http-kernel": "^7.4 || ^8.1",
+        "symfony/stimulus-bundle": "^2.22 || ^3.0",
+        "symfony/twig-bundle": "^7.4 || ^8.1",
+        "twig/twig": "^3.15",
+        "vivace-project/admin-bundle": "^1.0"
+    },
+    "require-dev": {
+        "doctrine/collections": "^2.2",
+        "doctrine/doctrine-bundle": "^2.13 || ^3.0",
+        "doctrine/orm": "^3.3",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "sonata-project/entity-audit-bundle": "^1.23",
+        "symfony/acl-bundle": "^2.5",
+        "symfony/browser-kit": "^7.4 || ^8.1",
+        "symfony/css-selector": "^7.4 || ^8.1",
+        "symfony/dotenv": "^7.4 || ^8.1",
+        "symfony/framework-bundle": "^7.4 || ^8.1",
+        "symfony/runtime": "^7.4 || ^8.1",
+        "symfony/security-acl": "^3.5",
+        "symfony/security-bundle": "^7.4 || ^8.1",
+        "symfony/validator": "^7.4 || ^8.1",
+        "symfony/yaml": "^7.4 || ^8.1",
+        "vivace-project/admin-orm-bundle": "^1.0"
+    },
+    "suggest": {
+        "vivace-project/admin-orm-bundle": "The theme also covers its templates when it is installed"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vivace\\AdminlteThemeBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vivace\\AdminlteThemeBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/runtime": false
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    }
+}

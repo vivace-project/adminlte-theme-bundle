@@ -1,0 +1,36 @@
+{#
+    A filter under a column header instead of Vivace's filter panel (option "adminlte4_position" of the filter, see
+    FilterPlacement). Its fields belong to the filter form through the attribute "form": the table sits in the batch
+    form, and forms cannot be nested. The operator goes along as a hidden field, so one chosen in the panel or given in
+    the URL is kept. An active filter gets a button that clears it. The column header names the field; the label is its
+    accessible name.
+
+    Variables: filter, filter_form_id.
+#}
+{% set filter_form = form[filter.formName] %}
+{% set value = filter_form.children['value'] %}
+{% if filter.label is same as(false) %}
+    {% set label = null %}
+{% elseif filter.translationDomain is same as(false) %}
+    {% set label = filter.label %}
+{% else %}
+    {% set label = filter.label|trans(filter.option('label_translation_parameters', {}), filter.translationDomain ?? admin.translationDomain) %}
+{% endif %}
+<div class="adminlte4-list-filter{% if filter.isActive() %} is-active{% endif %}">
+    {% if filter_form.children['type'] is defined %}
+        {% set operator = filter_form.children['type'] %}
+        <input type="hidden" name="{{ operator.vars.full_name }}" value="{{ operator.vars.value }}" form="{{ filter_form_id }}">
+        {% do operator.setRendered() %}
+    {% endif %}
+    <div class="adminlte4-list-filter-field">
+        {{ form_widget(value, {attr: value.vars.attr|merge({form: filter_form_id})|merge(label ? {'aria-label': label} : {})}) }}
+        {# over the end of the field, so the column keeps its width when a filter is set #}
+        {% if filter.isActive() %}
+            <button type="button" class="btn btn-link btn-sm adminlte4-list-filter-clear" title="{{ 'list.filter.clear'|trans({}, 'VivaceAdminlteThemeBundle') }}"
+                    {{ stimulus_action('adminlte4-list-filter', 'clear') }}>
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+                <span class="visually-hidden">{{ 'list.filter.clear'|trans({}, 'VivaceAdminlteThemeBundle') }}</span>
+            </button>
+        {% endif %}
+    </div>
+</div>

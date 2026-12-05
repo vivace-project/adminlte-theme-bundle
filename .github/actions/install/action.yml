@@ -1,0 +1,41 @@
+# PHP and the Composer dependencies of the theme, with the newest or with the lowest
+# versions composer.json allows (a bundle has no composer.lock).
+
+name: Install PHP and dependencies
+description: PHP, and the dependencies of composer.json
+
+inputs:
+  php-version:
+    description: PHP version
+    default: '8.4'
+  dependencies:
+    description: '"highest" or "lowest" versions composer.json allows'
+    default: highest
+  coverage:
+    description: Coverage driver for setup-php
+    default: none
+  extensions:
+    description: Additional PHP extensions
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: ${{ inputs.php-version }}
+        coverage: ${{ inputs.coverage }}
+        extensions: ${{ inputs.extensions }}
+        tools: composer:v2
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        DEPENDENCIES: ${{ inputs.dependencies }}
+      run: |
+        if [ "$DEPENDENCIES" = lowest ]; then
+          composer update --no-interaction --no-progress --prefer-lowest --prefer-stable
+        else
+          composer update --no-interaction --no-progress
+        fi

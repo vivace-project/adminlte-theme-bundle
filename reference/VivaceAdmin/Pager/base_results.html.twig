@@ -1,0 +1,36 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{% block num_pages %}
+    {{ admin.datagrid.pager.page }} / {{ admin.datagrid.pager.lastpage }}
+    &nbsp;-&nbsp;
+{% endblock %}
+
+{% block num_results %}
+    {% trans with {'%count%': admin.datagrid.pager.countResults()} from 'VivaceAdminBundle' %}list_results_count{% endtrans %}
+    &nbsp;-&nbsp;
+{% endblock %}
+
+{% block max_per_page %}
+    <label class="control-label" for="{{ admin.uniqid }}_per_page">{% trans from 'VivaceAdminBundle' %}label_per_page{% endtrans %}</label>
+    <select class="per-page small form-control" id="{{ admin.uniqid }}_per_page" style="width: auto" {{ stimulus_controller('vivace-per-page') }} {{ stimulus_action('vivace-per-page', 'reload', 'change') }}>
+        {% for per_page in admin.getperpageoptions %}
+            <option {% if per_page == admin.datagrid.pager.maxperpage %}selected="selected"{% endif %} value="{{ admin.generateUrl(action, {'filter': admin.datagrid.getPaginationParameters(1).filter|merge({
+                (constant('Vivace\\AdminBundle\\Datagrid\\DatagridInterface::PER_PAGE')): per_page})
+            }) }}">
+                {{- per_page -}}
+            </option>
+        {% endfor %}
+    </select>
+{% endblock %}

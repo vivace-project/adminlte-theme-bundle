@@ -1,0 +1,14 @@
+# A library commits no lock file: users resolve the dependencies in their application.
+/vendor/
+/composer.lock
+/node_modules/
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/.php-cs-fixer.php
+
+# The test application and the browser tests
+/tests/App/var/
+/tests/App/public/bundles/
+/test-results/
+/playwright-report.xml
+/screenshots/

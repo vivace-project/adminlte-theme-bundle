@@ -1,0 +1,34 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+
+{# NEXT_MAJOR: Remove this #}
+{% deprecated 'The "base_list_flat_inner_row.html.twig" template is deprecated since vivace-project/admin-bundle version 4.3 and will be removed in 5.0.' %}
+
+{% if admin.list.has(constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_BATCH')) and not app.request.isXmlHttpRequest %}
+    <td class="vivace-ba-list-field vivace-ba-list-field-batch">
+        {{ object|render_list_element(admin.list[constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_BATCH')]) }}
+    </td>
+{% endif %}
+
+<td class="vivace-ba-list-field vivace-ba-list-field-inline-fields"
+    colspan="{{ admin.list.getElements()|length - (admin.list.has(constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS')) + admin.list.has(constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_BATCH'))) }}"
+    objectId="{{ admin.id(object) }}">
+    {% block row %}{% endblock %}
+</td>
+
+{% if admin.list.has(constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS')) and not app.request.isXmlHttpRequest %}
+    <td class="vivace-ba-list-field vivace-ba-list-field-_action" objectId="{{ admin.id(object) }}">
+        {{ object|render_list_element(admin.list[constant('Vivace\\AdminBundle\\Datagrid\\ListMapper::NAME_ACTIONS')]) }}
+    </td>
+{% endif %}

@@ -1,0 +1,56 @@
+{#
+    Preview of an object before it is saved (admin option $supportsPreviewMode): the show groups as cards, then the
+    form with "approve" and "decline" in place of the usual buttons.
+#}
+{% extends '@VivaceAdmin/CRUD/edit.html.twig' %}
+
+{% block actions %}
+{% endblock %}
+
+{% block side_menu %}
+{% endblock %}
+
+{% block formactions %}
+    <div class="vivace-ba-form-actions form-actions card card-body flex-row flex-wrap align-items-center gap-2 bg-body-tertiary mb-3">
+        <button class="btn btn-success" type="submit" name="btn_preview_approve">
+            <i class="fas fa-check" aria-hidden="true"></i>
+            {{ 'btn_preview_approve'|trans({}, 'VivaceAdminBundle') }}
+        </button>
+        <button class="btn btn-outline-danger" type="submit" name="btn_preview_decline">
+            <i class="fas fa-times" aria-hidden="true"></i>
+            {{ 'btn_preview_decline'|trans({}, 'VivaceAdminBundle') }}
+        </button>
+    </div>
+{% endblock %}
+
+{% block preview %}
+    <div class="vivace-ba-view">
+        {% for name, view_group in admin.showgroups %}
+            <div class="card card-outline card-secondary mb-3">
+                {% if name %}
+                    <div class="card-header vivace-ba-view-title">
+                        <h3 class="card-title">{{ name|trans({}, admin.translationdomain) }}</h3>
+                    </div>
+                {% endif %}
+                <div class="card-body p-0 table-responsive">
+                    <table class="table mb-0 vivace-ba-view-table">
+                        <colgroup><col class="vivace-ba-view-label-col"><col></colgroup>
+                        {% for show_field_name in view_group.fields %}
+                            <tr class="vivace-ba-view-container">
+                                {% if admin.show[show_field_name] is defined %}
+                                    {{ admin.show[show_field_name]|render_view_element(object) }}
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block form %}
+    <div class="vivace-preview-form-container">
+        {{ parent() }}
+    </div>
+{% endblock %}

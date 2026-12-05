@@ -1,0 +1,258 @@
+# Checks and tests of the theme: on every push and pull request, and once a day
+# against the newest releases of Symfony, Twig and the libraries, without a commit.
+# A bundle has no composer.lock, so every PHP job resolves the newest versions
+# composer.json allows (the lowest ones with "lowest"), and a new upstream release
+# shows in the next run.
+#
+# The PHP jobs install through .github/actions/install. Packagist picks up releases
+# through its GitHub hook; there is no publish job.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - '[0-9]+.[0-9]+'
+  pull_request:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # composer.json and the Twig, YAML and container of the test application
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: ./.github/actions/install
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+
+      - name: Lint the templates, translations and container
+        env:
+          APP_ENV: test
+        run: |
+          php tests/App/bin/console lint:twig templates
+          php tests/App/bin/console lint:yaml translations
+          php tests/App/bin/console lint:container
+
+  # the style and the file headers of src/ and bin/ (.php-cs-fixer.dist.php); needs no packages
+  coding-standard:
+    name: Coding standard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: php-cs-fixer
+
+      - name: Check the coding standard and the file headers
+        run: php-cs-fixer fix --dry-run --diff --using-cache=no
+
+  # static analysis of src/ at level 10 (phpstan.dist.neon), without a baseline
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: ./.github/actions/install
+
+      - name: Analyse
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
+  # The suite without the comparison with the core templates (group "reference", job
+  # reference): with the lowest versions composer.json allows (Symfony 7.4) and with the
+  # newest ones (Symfony 8), the coverage on one of them.
+  tests:
+    name: PHPUnit, PHP ${{ matrix.setup.php }} (${{ matrix.setup.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        setup:
+          - { php: '8.4', dependencies: lowest, coverage: none }
+          - { php: '8.4', dependencies: highest, coverage: pcov }
+          - { php: '8.5', dependencies: highest, coverage: none }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: ./.github/actions/install
+        with:
+          php-version: ${{ matrix.setup.php }}
+          dependencies: ${{ matrix.setup.dependencies }}
+          coverage: ${{ matrix.setup.coverage }}
+
+      - name: Run the tests
+        env:
+          COVERAGE: ${{ matrix.setup.coverage }}
+        run: |
+          if [ "$COVERAGE" = none ]; then
+            vendor/bin/phpunit --exclude-group reference --colors=never
+          else
+            vendor/bin/phpunit --exclude-group reference --colors=never --coverage-text
+          fi
+
+  # Did the core change a template or script the theme replaces or takes over? The list
+  # names the files, reference/VERSIONS the versions the copies come from. Carry the
+  # change over into the theme, then run bin/sync-reference and commit reference/.
+  reference:
+    name: Core templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: ./.github/actions/install
+
+      - name: Compare the copies with the core
+        run: |
+          bin/sync-reference --check
+          vendor/bin/phpunit --group reference --colors=never
+
+  # public/ is committed (composer require works without Node): it must be the build of
+  # assets/. The scripts pass ESLint (eslint.config.mjs) and the unit tests of their
+  # helpers (tests/js) first.
+  assets:
+    name: Assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test the helpers
+        run: npm run test:js
+
+      - name: Build
+        run: npm run build
+
+      - name: Check that public/ is the build of assets/
+        run: |
+          if [ -n "$(git status --porcelain -- public/)" ]; then
+            git status --short -- public/
+            echo "public/ is not the build of assets/: run npm run build and commit public/."
+            exit 1
+          fi
+
+  # The browser tests (tests/e2e, playwright.config.mjs): most of the theme's behavior
+  # lives in its scripts, markup and styles, which only they check. With CI set,
+  # Playwright starts its own PHP servers, allows no test.only and writes a JUnit
+  # report; the traces of failed tests are kept.
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: ./.github/actions/install
+        with:
+          extensions: gd, intl, pdo_sqlite, sqlite3
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install the scripts and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run the browser tests
+        run: npx playwright test
+
+      - name: Keep the traces and the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright
+          path: |
+            test-results/
+            playwright-report.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Vulnerabilities and the SBOM of the JavaScript libraries the bundle ships in public/
+  # (the dependencies in package-lock.json; the dev dependencies are build tools). The
+  # PHP packages are not scanned here: the bundle fixes no versions of them, a project
+  # scans its own composer.lock, and composer update reports advisories in every PHP job.
+  trivy:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: SBOM
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          format: cyclonedx
+          output: sbom.cdx.json
+
+      - name: Keep the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+      - name: Scan for vulnerabilities
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          format: table
+          exit-code: '1'

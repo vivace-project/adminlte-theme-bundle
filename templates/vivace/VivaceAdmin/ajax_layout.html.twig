@@ -1,0 +1,39 @@
+{#
+    Base template of XHR requests, e.g. a list or a form in the modal of an association field: the page content
+    without the layout around it; for lists the toolbar (filter selection, list modes), the filters and the table.
+#}
+{% block content %}
+    {% set _list_table = block('list_table') is defined ? block('list_table')|trim : null %}
+    {# after the table and before the panel, as the panel: see CRUD/base_list.html.twig #}
+    {% set _list_filters_actions = block('list_filters_actions') is defined ? block('list_filters_actions')|trim : null %}
+    {% set _list_filters = block('list_filters') is defined ? block('list_filters')|trim : null %}
+
+    {% block preview %}{% endblock %}
+    {% block form %}{% endblock %}
+    {% block list %}{% endblock %}
+    {% block show %}{% endblock %}
+
+    {% if _list_table is not empty or _list_filters is not empty %}
+        <div class="vivace-list-table">
+            {% set _has_list_modes = admin is defined and action is defined and action == 'list' and admin.listModes|length > 1 %}
+            {% if _list_filters_actions is not empty or _has_list_modes %}
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-2">
+                    {% if _list_filters_actions is not empty %}
+                        {{ _list_filters_actions|raw }}
+                    {% endif %}
+                    {% if _has_list_modes %}
+                        {{ include('@VivaceAdminlteTheme/list_modes.html.twig') }}
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% if _list_filters|trim %}
+                <div class="row">
+                    {{ _list_filters|raw }}
+                </div>
+            {% endif %}
+            <div class="row">
+                {{ _list_table|raw }}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

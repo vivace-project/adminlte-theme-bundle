@@ -1,0 +1,73 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Vivace project.
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ */
+
+/*
+ * Copies the current vendor files the theme replaces or takes over into reference/ (see
+ * tests/Reference/Sources.php) and records the package versions. Run it after the theme follows an upstream change;
+ * the test of the reference copies then passes again.
+ *
+ *   bin/sync-reference          update reference/
+ *   bin/sync-reference --check  list the differences, change nothing
+ */
+
+use Vivace\AdminlteThemeBundle\Tests\Reference\Sources;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+$check = in_array('--check', $argv, true);
+$root = Sources::root().'/reference';
+$changes = 0;
+
+foreach (Sources::all() as $name => [$package, $directory]) {
+    $source = Sources::vendorDirectory($package, $directory);
+    $target = $root.'/'.$name;
+    $vendorFiles = Sources::vendorFiles($name);
+    [, , $pattern] = Sources::all()[$name];
+
+    foreach ($vendorFiles as $file) {
+        $from = $source.'/'.$file;
+        $to = $target.'/'.$file;
+        if (is_file($to) && file_get_contents($from) === file_get_contents($to)) {
+            continue;
+        }
+        ++$changes;
+        echo (is_file($to) ? 'changed  ' : 'added    ').$name.'/'.$file.\PHP_EOL;
+        if (!$check) {
+            if (!is_dir(dirname($to))) {
+                mkdir(dirname($to), 0o777, true);
+            }
+            copy($from, $to);
+        }
+    }
+
+    foreach (array_diff(Sources::files($target, $pattern), $vendorFiles) as $file) {
+        ++$changes;
+        echo 'removed  '.$name.'/'.$file.\PHP_EOL;
+        if (!$check) {
+            unlink($target.'/'.$file);
+        }
+    }
+}
+
+$versions = '';
+foreach (Sources::versions() as $package => $version) {
+    $versions .= $package.' '.$version.\PHP_EOL;
+}
+if (!is_file($root.'/VERSIONS') || file_get_contents($root.'/VERSIONS') !== $versions) {
+    echo 'versions '.trim(str_replace(\PHP_EOL, ', ', $versions), ', ').\PHP_EOL;
+    if (!$check) {
+        file_put_contents($root.'/VERSIONS', $versions);
+    }
+}
+
+echo $changes.($check ? ' difference(s)' : ' file(s) updated').\PHP_EOL;
+exit($check && $changes > 0 ? 1 : 0);

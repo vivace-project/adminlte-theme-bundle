@@ -1,0 +1,156 @@
+{
+    "name": "@vivace-project/adminlte-theme-bundle",
+    "description": "The Stimulus controllers of the theme, described for tools (the Symfony language tools, IDEs). public/app.js registers them; an application does not.",
+    "private": true,
+    "symfony": {
+        "controllers": {
+            "adminlte4-back": {
+                "main": "js/controllers/back_controller.js",
+                "name": "adminlte4-back",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "adminlte4-clamp": {
+                "main": "js/controllers/clamp_controller.js",
+                "name": "adminlte4-clamp",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "adminlte4-color-mode": {
+                "main": "js/controllers/color_mode_controller.js",
+                "name": "adminlte4-color-mode",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "adminlte4-list-filter": {
+                "main": "js/controllers/list_filter_controller.js",
+                "name": "adminlte4-list-filter",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "adminlte4-sidebar": {
+                "main": "js/controllers/sidebar_controller.js",
+                "name": "adminlte4-sidebar",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "adminlte4-sidebar-menu": {
+                "main": "js/controllers/sidebar_menu_controller.js",
+                "name": "adminlte4-sidebar-menu",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-association": {
+                "main": "js/controllers/association_controller.js",
+                "name": "vivace-association",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-autocomplete": {
+                "main": "js/controllers/autocomplete_controller.js",
+                "name": "vivace-autocomplete",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-batch": {
+                "main": "js/controllers/batch_controller.js",
+                "name": "vivace-batch",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-choice-field-mask": {
+                "main": "js/controllers/choice_field_mask_controller.js",
+                "name": "vivace-choice-field-mask",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-collection": {
+                "main": "js/admin/collection_controller.js",
+                "name": "vivace-collection",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-confirm-exit": {
+                "main": "js/admin/confirm_exit_controller.js",
+                "name": "vivace-confirm-exit",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-edit": {
+                "main": "js/controllers/edit_controller.js",
+                "name": "vivace-edit",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-filter": {
+                "main": "js/admin/filter_controller.js",
+                "name": "vivace-filter",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-filter-list": {
+                "main": "js/admin/filter_list_controller.js",
+                "name": "vivace-filter-list",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-inline-edit": {
+                "main": "js/controllers/inline_edit_controller.js",
+                "name": "vivace-inline-edit",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-per-page": {
+                "main": "js/admin/per_page_controller.js",
+                "name": "vivace-per-page",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-readmore": {
+                "main": "js/admin/readmore_controller.js",
+                "name": "vivace-readmore",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-revision": {
+                "main": "js/admin/revision_controller.js",
+                "name": "vivace-revision",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-select": {
+                "main": "js/controllers/select_controller.js",
+                "name": "vivace-select",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "vivace-sortable": {
+                "main": "js/controllers/sortable_controller.js",
+                "name": "vivace-sortable",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            }
+        }
+    }
+}

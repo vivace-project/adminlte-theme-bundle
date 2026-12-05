@@ -1,0 +1,5 @@
+vivace-project/admin-bundle dev-main
+vivace-project/admin-orm-bundle dev-main
+vivace-project/block-bundle dev-main
+vivace-project/form-extensions dev-main
+vivace-project/twig-extensions dev-main

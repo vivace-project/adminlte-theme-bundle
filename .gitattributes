@@ -1,0 +1,15 @@
+# Files excluded from the Composer package: development tooling, tests, the copies
+# of the core templates and the repository files. The built assets (public/) ship,
+# so a project needs no Node; so do the sources of the look (assets/) for a
+# project's own Sass build, README.md, CHANGELOG.md and LICENSE.
+
+/.* export-ignore
+/bin export-ignore
+/doc export-ignore
+/reference export-ignore
+/tests export-ignore
+/CONTRIBUTING.md export-ignore
+/eslint.config.mjs export-ignore
+/phpstan.dist.neon export-ignore
+/phpunit.xml.dist export-ignore
+/playwright.config.mjs export-ignore

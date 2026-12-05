@@ -1,0 +1,19 @@
+{#
+    The buttons that switch the mode of a list (list, mosaic …): in the toolbar of the page (standard_layout) and above
+    the list of a modal (ajax_layout).
+
+    Variables: admin.
+#}
+<div class="btn-group btn-group-sm" role="group">
+    {% for mode, settings in admin.listModes %}
+        <a href="{{ admin.generateUrl('list', app.request.query.all|merge({_list_mode: mode})) }}"
+           class="btn btn-outline-secondary{% if admin.getListMode() == mode %} active{% endif %}"
+           title="{{ mode|trans({}, 'VivaceAdminBundle') }}">
+            {% if settings.icon is not defined and settings.class is defined %}
+                <i class="{{ settings.class }}" aria-hidden="true"></i>
+            {% else %}
+                {{ settings.icon|default('')|parse_icon }}
+            {% endif %}
+        </a>
+    {% endfor %}
+</div>

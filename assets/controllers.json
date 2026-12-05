@@ -1,0 +1,91 @@
+{
+    "controllers": {
+        "@vivace-project/adminlte-theme-bundle": {
+            "adminlte4-back": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "adminlte4-clamp": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "adminlte4-color-mode": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "adminlte4-list-filter": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "adminlte4-sidebar": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "adminlte4-sidebar-menu": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-association": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-autocomplete": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-batch": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-choice-field-mask": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-collection": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-confirm-exit": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-edit": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-filter": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-filter-list": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-inline-edit": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-per-page": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-readmore": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-revision": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-select": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "vivace-sortable": {
+                "enabled": true,
+                "fetch": "eager"
+            }
+        }
+    },
+    "entrypoints": []
+}

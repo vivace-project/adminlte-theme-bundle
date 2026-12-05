@@ -1,0 +1,118 @@
+{#
+
+This file is part of the Vivace project.
+
+For the full copyright and license information, please view
+the LICENSE file that was distributed with this source code.
+
+---------------------------------------------------------------
+
+Originally part of the Sonata Project package.
+(c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
+
+#}
+{% if not vivace_admin.field_description.hasassociationadmin %}
+    {% for element in value %}
+        {{ element|render_relation_element(vivace_admin.field_description) }}
+    {% endfor %}
+{% else %}
+
+    <div id="field_container_{{ id }}" class="field-container">
+        <span id="field_widget_{{ id }}" >
+            {% if vivace_admin.edit == 'inline' %}
+                {% if vivace_admin.inline == 'table' %}
+                    {% if form.children|length > 0 %}
+                        {% include '@VivaceAdmin/CRUD/Association/edit_one_to_many_inline_table.html.twig' %}
+                    {% endif %}
+                {% elseif form.children|length > 0 %}
+                    {% set associationAdmin = vivace_admin.field_description.associationadmin %}
+                    {% include '@VivaceAdmin/CRUD/Association/edit_one_to_many_inline_tabs.html.twig' %}
+
+                {% endif %}
+            {% else %}
+                {{ form_widget(form) }}
+            {% endif %}
+
+        </span>
+
+        {% set display_create_button = vivace_admin.field_description.associationadmin.hasRoute('create')
+            and vivace_admin.field_description.associationadmin.hasAccess('create')
+            and btn_add
+            and (
+                vivace_admin.field_description.option('limit') is null or
+                form.children|length < vivace_admin.field_description.option('limit')
+            ) %}
+
+        {% if vivace_admin.edit == 'inline' %}
+
+            {% if display_create_button %}
+                <span id="field_actions_{{ id }}" >
+                    <a
+                        href="{{ vivace_admin.field_description.associationadmin.generateUrl(
+                            'create',
+                            vivace_admin.field_description.getOption('link_parameters', {})
+                        ) }}"
+                        onclick="return start_field_retrieve_{{ id }}(this);"
+                        class="btn btn-success btn-sm vivace-ba-action"
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        title="{{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}"
+                    >
+                        <i class="fas fa-plus-circle"></i>
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        {{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}
+                    </a>
+                </span>
+            {% endif %}
+
+            {# add code for the sortable options #}
+            {% if vivace_admin.field_description.option('sortable', false) %}
+                {% if vivace_admin.inline == 'table' %}
+                    {% include '@VivaceAdmin/CRUD/Association/edit_one_to_many_sortable_script_table.html.twig' %}
+                {% else %}
+                    {% include '@VivaceAdmin/CRUD/Association/edit_one_to_many_sortable_script_tabs.html.twig' %}
+                {% endif %}
+            {% endif %}
+
+            {# include association code #}
+            {% include '@VivaceAdmin/CRUD/Association/edit_one_script.html.twig' %}
+
+        {% else %}
+            <span id="field_actions_{{ id }}" >
+                {% if display_create_button %}
+                    <a
+                        href="{{ vivace_admin.field_description.associationadmin.generateUrl(
+                            'create',
+                            vivace_admin.field_description.getOption('link_parameters', {})
+                        ) }}"
+                        onclick="return start_field_dialog_form_add_{{ id }}(this);"
+                        class="btn btn-success btn-sm vivace-ba-action"
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        title="{{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}"
+                    >
+                        <i class="fas fa-plus-circle"></i>
+                        {# NEXT_MAJOR: Remove the fallback on null and on btn_catalogue #}
+                        {{
+                            btn_translation_domain|default(null) is same as(false)
+                            ? btn_add
+                            : btn_add|trans({}, btn_translation_domain|default(btn_catalogue))
+                        }}
+                    </a>
+                    {% include '@VivaceAdmin/CRUD/Association/edit_modal.html.twig' %}
+                    {% include '@VivaceAdmin/CRUD/Association/edit_many_script.html.twig' %}
+                {% endif %}
+            </span>
+        {% endif %}
+    </div>
+{% endif %}
