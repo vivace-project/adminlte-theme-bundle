@@ -77,10 +77,14 @@ test('layout: a click in the collapsed icon bar opened on hover keeps it open on
             width: document.querySelector('.app-sidebar').getBoundingClientRect().width,
         };
     }));
+    // the pointer starts at 0,0, over the sidebar, and Chromium sometimes applies :hover there before
+    // DOMContentLoaded, so the first page would be open on hover in its first frame. Moved on about:blank, the
+    // pointer does not carry over to the first page of the app; from one of its pages to the next, it does.
+    await page.goto('/admin/dashboard');
+    await page.mouse.move(900, 500);
     await page.goto('/admin/tests/app/post/list');
     const sidebar = page.locator('.app-sidebar');
     const width = async () => (await sidebar.boundingBox()).width;
-    await page.mouse.move(900, 500);
     await expect.poll(width).toBeLessThan(100);
     const collapsed = await width();
     expect(await page.evaluate(() => window.firstFrame)).toEqual({ held: false, width: collapsed });
