@@ -29,6 +29,18 @@ test('mosaic: cards are selected for a batch action, also all at once', async ({
     await expect(page.locator('.mosaic-box.vivace-ba-list-row-selected')).toHaveCount(25);
 });
 
+test('mosaic: the picture fills its card whatever its shape', async ({ page }) => {
+    // the posts have no picture of their own: the core's default background, 600 x 250, in cards of 4:3
+    await page.goto('/admin/tests/app/post/list?_list_mode=mosaic');
+    const card = page.locator('.mosaic-box .mosaic-inner-box').first();
+    const picture = card.locator('img');
+    await expect(picture).toHaveJSProperty('complete', true);
+
+    const [cardBox, pictureBox] = [await card.boundingBox(), await picture.boundingBox()];
+    expect(pictureBox.width).toBeCloseTo(cardBox.width, 0);
+    expect(pictureBox.height).toBeCloseTo(cardBox.height, 0);
+});
+
 test('dashboard: the audit log opens a revision, "add" asks for the subclass', async ({ page }) => {
     await page.goto('/admin/dashboard');
     await expect(page.locator('.small-box')).toHaveCount(4);
