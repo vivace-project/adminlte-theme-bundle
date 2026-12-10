@@ -254,6 +254,12 @@ Pitfalls
   the cell closes it, so the two do not stand one above the other. A nested
   table followed by more content in its cell, one in a ``.table-borderless``
   and a ``.table-bordered`` one keep their line.
+* **A table that fills a table cell**: the cell leaves out as much of its own
+  padding as the rows of the table have, above a table without a header that
+  begins it and below a table that ends it. The first row then stands on the
+  line of the label beside it, and the row is not higher than one with a
+  value. Another element before or after the table keeps the padding of the
+  cell.
 * **Scrolling containers** (``.table-responsive``, which Vivace puts around
   lists and show pages) cut off anything of your own that leaves its cell, for
   example a CSS tooltip. The theme places its dropdowns and layers in the

@@ -447,6 +447,26 @@
     border-bottom-width: 0;
 }
 
+// The padding of the rows of a table in a cell adds to the padding of the cell: its first row would start below the
+// line of the label beside it, and the row would be higher than one with a value. A cell that begins with a table
+// without a header and one that ends with a table leave out the padding of its rows there. The rows keep it, so the
+// text of a row with a background (a changed field of an audit entry) does not touch the edge of its color. A table
+// with a header keeps the padding above it: its smaller text already stands on the line of the label. The later rules
+// are the ones of a small table, which also has the class "table".
+@each $outer, $outer-padding in (".table", $table-cell-padding-y), (".table-sm", $table-cell-padding-y-sm) {
+    @each $inner, $inner-padding in (".table", $table-cell-padding-y), (".table-sm", $table-cell-padding-y-sm) {
+        $padding: if($outer-padding > $inner-padding, $outer-padding - $inner-padding, 0);
+
+        #{$outer} > :not(caption) > * > :has(> #{$inner}:first-child):not(:has(> .table:first-child > thead)) {
+            padding-top: $padding;
+        }
+
+        #{$outer} > :not(caption) > * > :has(> #{$inner}:last-child) {
+            padding-bottom: $padding;
+        }
+    }
+}
+
 // Elements with a background of their own that begin or end a card take its rounded corners; otherwise they paint
 // square ones over them. The inner corners of the card: at the top of an outline card (AdminLTE's top border of 3px,
 // the sides of 1px) less high than wide.

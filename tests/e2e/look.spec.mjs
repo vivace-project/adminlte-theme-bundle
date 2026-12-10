@@ -172,6 +172,39 @@ test('show page: a table that ends a cell leaves the line under its last row to 
     expect(await line('last-child')).toBe('1px');
 });
 
+test('show page: a table that fills a cell starts on the line of the label and ends like a value', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const row = page.locator('.tab-pane.active .vivace-ba-view-table').first().locator(':scope > tbody > tr').first();
+    const cell = row.locator(':scope > td');
+    const padding = () => cell.evaluate((td) => [getComputedStyle(td).paddingTop, getComputedStyle(td).paddingBottom]);
+    const textTop = (locator) => locator.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().top;
+    });
+    const fill = (html) => cell.evaluate((td, content) => {
+        td.innerHTML = content;
+    }, html);
+    const body = '<tbody><tr><th>command</th><td>app:demo:reset</td></tr></tbody>';
+
+    // a cell of a show page has 8px; the rows of a small table 4px, which the cell leaves out
+    await fill(`<table class="table table-sm mb-0">${body}</table>`);
+    expect(await padding()).toEqual(['4px', '4px']);
+    expect(Math.abs(await textTop(cell.locator('td')) - await textTop(row.locator(':scope > th')))).toBeLessThan(.5);
+
+    // the rows of a regular table have 8px themselves
+    await fill(`<table class="table mb-0">${body}</table>`);
+    expect(await padding()).toEqual(['0px', '0px']);
+
+    // a table with a header keeps the space above it
+    await fill(`<table class="table table-sm mb-0"><thead><tr><th>Field</th><th>After</th></tr></thead>${body}</table>`);
+    expect(await padding()).toEqual(['8px', '4px']);
+
+    // more after the table keeps the space below it
+    await fill(`<table class="table table-sm mb-0">${body}</table><button type="button" class="btn btn-link">Add</button>`);
+    expect(await padding()).toEqual(['4px', '8px']);
+});
+
 test('list: the icons of the action buttons are equally wide (icon-only buttons too)', async ({ page }) => {
     await page.goto('/admin/tests/app/post/list');
     // eye, pencil and the narrow cross of "delete"
