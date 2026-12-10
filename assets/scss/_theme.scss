@@ -415,6 +415,30 @@
     border-bottom-width: 0;
 }
 
+// AdminLTE indents the first and the last cell of a table in a card body without padding to the padding of the card.
+// Its selector also reaches a table inside a cell (the fields of an audit entry, for example), which is not at the
+// edge of the card: that one keeps the padding of its own cells, so its values line up with their headers. Just more
+// specific than AdminLTE's rule, so the rule of a project that resets it on its own still wins.
+.card-body.p-0 .table .table > :not(caption) > * > * {
+    &:first-of-type {
+        padding-left: $table-cell-padding-x;
+    }
+
+    &:last-of-type {
+        padding-right: $table-cell-padding-x;
+    }
+}
+
+.card-body.p-0 .table .table-sm > :not(caption) > * > * {
+    &:first-of-type {
+        padding-left: $table-cell-padding-x-sm;
+    }
+
+    &:last-of-type {
+        padding-right: $table-cell-padding-x-sm;
+    }
+}
+
 // Elements with a background of their own that begin or end a card take its rounded corners; otherwise they paint
 // square ones over them. The inner corners of the card: at the top of an outline card (AdminLTE's top border of 3px,
 // the sides of 1px) less high than wide.

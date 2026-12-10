@@ -113,6 +113,36 @@ test('show page: a long value does not narrow the label column (the columns line
     expect(cell.x + cell.width).toBeLessThanOrEqual(card.x + card.width + 1);
 });
 
+test('show page: a table in a value keeps the padding of its own cells, not the indent of the card', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const table = page.locator('.tab-pane.active .vivace-ba-view-table').first();
+    const cell = table.locator('tbody > tr > td').first();
+    const padding = (locator, side) => locator.evaluate((element, property) => getComputedStyle(element)[property], side);
+    const textLeft = (locator) => locator.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+    });
+
+    // a table as the audit bundle shows the fields of an entry: a name per row and its value, small or regular
+    for (const [classes, expected] of [['table table-sm mb-0', '4px'], ['table mb-0', '8px']]) {
+        await cell.evaluate((td, tableClasses) => {
+            td.innerHTML = `<table class="${tableClasses}"><thead><tr><th>Field</th><th>After</th></tr></thead>`
+                + '<tbody><tr><th>status</th><td>shipped</td></tr></tbody></table>';
+        }, classes);
+        const nested = cell.locator('table');
+        for (const element of [nested.locator('thead th').first(), nested.locator('tbody th'), nested.locator('tbody td')]) {
+            expect(await padding(element, 'paddingLeft')).toBe(expected);
+        }
+        expect(await padding(nested.locator('tbody td'), 'paddingRight')).toBe(expected);
+        // so a value starts where its header does
+        expect(Math.abs(await textLeft(nested.locator('thead th').nth(1)) - await textLeft(nested.locator('tbody td')))).toBeLessThan(.5);
+    }
+
+    // the table of the card keeps the indent of the card
+    expect(await padding(table.locator('tbody > tr > th').first(), 'paddingLeft')).toBe('24px');
+});
+
 test('list: the icons of the action buttons are equally wide (icon-only buttons too)', async ({ page }) => {
     await page.goto('/admin/tests/app/post/list');
     // eye, pencil and the narrow cross of "delete"

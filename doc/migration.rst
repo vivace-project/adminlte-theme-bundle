@@ -245,8 +245,10 @@ Pitfalls
 
 * **Tables in card bodies without padding** (``.card-body.p-0``): AdminLTE gives
   the first and the last cell of such a table a padding of 1.5rem. Its selector
-  also reaches the cells of a nested table, so the indentation doubles. A nested table resets
-  the padding of its own first and last cells with a more specific rule.
+  also reaches the cells of a table nested in a cell; the theme gives a nested
+  ``.table`` (also ``.table-sm``) the padding of its own cells back. A nested
+  table without the class ``table`` keeps AdminLTE's padding: reset it with a
+  more specific rule of your own.
 * **Scrolling containers** (``.table-responsive``, which Vivace puts around
   lists and show pages) cut off anything of your own that leaves its cell, for
   example a CSS tooltip. The theme places its dropdowns and layers in the
