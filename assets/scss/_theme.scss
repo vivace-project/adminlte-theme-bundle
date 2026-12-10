@@ -415,6 +415,81 @@
     border-bottom-width: 0;
 }
 
+// AdminLTE indents the first and the last cell of a table in a card body without padding to the padding of the card.
+// Its selector also reaches a table inside a cell (the fields of an audit entry, for example), which is not at the
+// edge of the card: that one keeps the padding of its own cells, so its values line up with their headers. Just more
+// specific than AdminLTE's rule, so the rule of a project that resets it on its own still wins.
+.card-body.p-0 .table .table > :not(caption) > * > * {
+    &:first-of-type {
+        padding-left: $table-cell-padding-x;
+    }
+
+    &:last-of-type {
+        padding-right: $table-cell-padding-x;
+    }
+}
+
+.card-body.p-0 .table .table-sm > :not(caption) > * > * {
+    &:first-of-type {
+        padding-left: $table-cell-padding-x-sm;
+    }
+
+    &:last-of-type {
+        padding-right: $table-cell-padding-x-sm;
+    }
+}
+
+// A table that ends a cell of a table with lines leaves the line under its last row to the cell: its own would stand
+// just above the line of the cell, or above the edge of the card where the last row of the card's table has none. A
+// table followed by more in its cell and one in a table without lines keep their line. The frame of a bordered table
+// stays: Bootstrap draws it on the rows, not on the cells.
+.table:not(.table-borderless) > :not(caption) > * > * > .table:last-child > :last-child > tr:last-child > * {
+    border-bottom-width: 0;
+}
+
+// The padding of the rows of a table in a cell adds to the padding of the cell: its first row would start below the
+// line of the label beside it, and the row would be higher than one with a value. A cell that begins with a table
+// without a header and one that ends with a table leave out the padding of its rows there. The rows keep it, so the
+// text of a row with a background (a changed field of an audit entry) does not touch the edge of its color. A table
+// with a header keeps the padding above it: its smaller text already stands on the line of the label. The later rules
+// are the ones of a small table, which also has the class "table".
+@each $outer, $outer-padding in (".table", $table-cell-padding-y), (".table-sm", $table-cell-padding-y-sm) {
+    @each $inner, $inner-padding in (".table", $table-cell-padding-y), (".table-sm", $table-cell-padding-y-sm) {
+        $padding: if($outer-padding > $inner-padding, $outer-padding - $inner-padding, 0);
+
+        #{$outer} > :not(caption) > * > :has(> #{$inner}:first-child):not(:has(> .table:first-child > thead)) {
+            padding-top: $padding;
+        }
+
+        #{$outer} > :not(caption) > * > :has(> #{$inner}:last-child) {
+            padding-bottom: $padding;
+        }
+    }
+}
+
+// Bootstrap keeps the light colors of its table variants in the dark color mode (.table-info and the others, with which
+// the audit bundle marks a changed field, for example): a bright row with dark text in a dark page, in which muted text
+// is hardly legible. In the dark mode they take the subtle colors of their theme color, as the alerts and the selected
+// rows of a list do; striped, active and hover rows mix in the text color by Bootstrap's factors.
+[data-bs-theme="dark"] {
+    @each $state in primary, secondary, success, info, warning, danger {
+        .table-#{$state} {
+            $background: var(--bs-#{$state}-bg-subtle);
+            $color: var(--bs-#{$state}-text-emphasis);
+
+            --bs-table-color: #{$color};
+            --bs-table-bg: #{$background};
+            --bs-table-border-color: var(--bs-#{$state}-border-subtle);
+            --bs-table-striped-color: #{$color};
+            --bs-table-striped-bg: color-mix(in srgb, #{$color} #{percentage($table-striped-bg-factor)}, #{$background});
+            --bs-table-active-color: #{$color};
+            --bs-table-active-bg: color-mix(in srgb, #{$color} #{percentage($table-active-bg-factor)}, #{$background});
+            --bs-table-hover-color: #{$color};
+            --bs-table-hover-bg: color-mix(in srgb, #{$color} #{percentage($table-hover-bg-factor)}, #{$background});
+        }
+    }
+}
+
 // Elements with a background of their own that begin or end a card take its rounded corners; otherwise they paint
 // square ones over them. The inner corners of the card: at the top of an outline card (AdminLTE's top border of 3px,
 // the sides of 1px) less high than wide.
