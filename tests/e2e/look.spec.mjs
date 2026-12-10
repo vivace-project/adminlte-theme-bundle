@@ -205,6 +205,34 @@ test('show page: a table that fills a cell starts on the line of the label and e
     expect(await padding()).toEqual(['4px', '8px']);
 });
 
+test('a highlighted table row (table-info) reads light on dark in the dark color mode, dark on light in the light one', async ({ page }) => {
+    const luminance = (locator, property) => locator.evaluate((element, name) => {
+        const [r, g, b] = getComputedStyle(element)[name].match(/[\d.]+/g).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    }, property);
+
+    for (const mode of ['dark', 'light']) {
+        await page.emulateMedia({ colorScheme: mode });
+        await page.goto('/admin/tests/app/post/2/show');
+        await expect(page.locator('html')).toHaveAttribute('data-bs-theme', mode);
+        // as the audit bundle marks a changed field, with a muted value in it
+        await page.locator('.tab-pane.active .vivace-ba-view-table').first().locator('tbody > tr > td').first().evaluate((td) => {
+            td.innerHTML = '<table class="table table-sm mb-0"><tbody><tr class="info table-info"><th>shippedAt</th>'
+                + '<td><span class="text-muted">empty</span></td></tr></tbody></table>';
+        });
+        const cell = page.locator('.table-info > td');
+        const text = page.locator('.table-info .text-muted');
+
+        if ('dark' === mode) {
+            expect(await luminance(cell, 'backgroundColor')).toBeLessThan(0.3);
+            expect(await luminance(text, 'color')).toBeGreaterThan(0.6);
+        } else {
+            expect(await luminance(cell, 'backgroundColor')).toBeGreaterThan(0.8);
+            expect(await luminance(text, 'color')).toBeLessThan(0.5);
+        }
+    }
+});
+
 test('list: the icons of the action buttons are equally wide (icon-only buttons too)', async ({ page }) => {
     await page.goto('/admin/tests/app/post/list');
     // eye, pencil and the narrow cross of "delete"

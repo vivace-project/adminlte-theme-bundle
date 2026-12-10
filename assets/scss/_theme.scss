@@ -467,6 +467,29 @@
     }
 }
 
+// Bootstrap keeps the light colors of its table variants in the dark color mode (.table-info and the others, with which
+// the audit bundle marks a changed field, for example): a bright row with dark text in a dark page, in which muted text
+// is hardly legible. In the dark mode they take the subtle colors of their theme color, as the alerts and the selected
+// rows of a list do; striped, active and hover rows mix in the text color by Bootstrap's factors.
+[data-bs-theme="dark"] {
+    @each $state in primary, secondary, success, info, warning, danger {
+        .table-#{$state} {
+            $background: var(--bs-#{$state}-bg-subtle);
+            $color: var(--bs-#{$state}-text-emphasis);
+
+            --bs-table-color: #{$color};
+            --bs-table-bg: #{$background};
+            --bs-table-border-color: var(--bs-#{$state}-border-subtle);
+            --bs-table-striped-color: #{$color};
+            --bs-table-striped-bg: color-mix(in srgb, #{$color} #{percentage($table-striped-bg-factor)}, #{$background});
+            --bs-table-active-color: #{$color};
+            --bs-table-active-bg: color-mix(in srgb, #{$color} #{percentage($table-active-bg-factor)}, #{$background});
+            --bs-table-hover-color: #{$color};
+            --bs-table-hover-bg: color-mix(in srgb, #{$color} #{percentage($table-hover-bg-factor)}, #{$background});
+        }
+    }
+}
+
 // Elements with a background of their own that begin or end a card take its rounded corners; otherwise they paint
 // square ones over them. The inner corners of the card: at the top of an outline card (AdminLTE's top border of 3px,
 // the sides of 1px) less high than wide.
