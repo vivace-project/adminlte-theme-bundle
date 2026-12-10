@@ -143,6 +143,35 @@ test('show page: a table in a value keeps the padding of its own cells, not the 
     expect(await padding(table.locator('tbody > tr > th').first(), 'paddingLeft')).toBe('24px');
 });
 
+test('show page: a table that ends a cell leaves the line under its last row to the cell', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const table = page.locator('.tab-pane.active .vivace-ba-view-table').first();
+    const cell = table.locator('tbody > tr > td').first();
+    const line = (row) => cell.locator(`table > tbody > tr:${row} > td`).evaluate((td) => getComputedStyle(td).borderBottomWidth);
+    const fill = (html) => cell.evaluate((td, content) => {
+        td.innerHTML = content;
+    }, html);
+    const nested = (classes) => `<table class="${classes}"><tbody><tr><th>id</th><td>42</td></tr><tr><th>status</th><td>shipped</td></tr></tbody></table>`;
+
+    // as the audit bundle shows the fields of an entry: the line of the cell follows the last row, the rows above keep theirs
+    await fill(nested('table table-sm mb-0'));
+    expect(await line('last-child')).toBe('0px');
+    expect(await line('first-child')).toBe('1px');
+
+    // more in the cell after the table: the line separates them
+    await fill(nested('table table-sm mb-0') + '<button type="button" class="btn btn-link">Add</button>');
+    expect(await line('last-child')).toBe('1px');
+
+    // a table with a frame keeps it (Bootstrap draws it on the rows)
+    await fill(nested('table table-bordered table-sm mb-0'));
+    expect(await cell.locator('table > tbody > tr:last-child').evaluate((tr) => getComputedStyle(tr).borderBottomWidth)).toBe('1px');
+
+    // in a table without lines, the line of the nested table is its only end
+    await fill(nested('table table-sm mb-0'));
+    await table.evaluate((element) => element.classList.add('table-borderless'));
+    expect(await line('last-child')).toBe('1px');
+});
+
 test('list: the icons of the action buttons are equally wide (icon-only buttons too)', async ({ page }) => {
     await page.goto('/admin/tests/app/post/list');
     // eye, pencil and the narrow cross of "delete"

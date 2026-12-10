@@ -439,6 +439,14 @@
     }
 }
 
+// A table that ends a cell of a table with lines leaves the line under its last row to the cell: its own would stand
+// just above the line of the cell, or above the edge of the card where the last row of the card's table has none. A
+// table followed by more in its cell and one in a table without lines keep their line. The frame of a bordered table
+// stays: Bootstrap draws it on the rows, not on the cells.
+.table:not(.table-borderless) > :not(caption) > * > * > .table:last-child > :last-child > tr:last-child > * {
+    border-bottom-width: 0;
+}
+
 // Elements with a background of their own that begin or end a card take its rounded corners; otherwise they paint
 // square ones over them. The inner corners of the card: at the top of an outline card (AdminLTE's top border of 3px,
 // the sides of 1px) less high than wide.

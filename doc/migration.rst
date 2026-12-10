@@ -249,6 +249,11 @@ Pitfalls
   ``.table`` (also ``.table-sm``) the padding of its own cells back. A nested
   table without the class ``table`` keeps AdminLTE's padding: reset it with a
   more specific rule of your own.
+* **A table at the end of a table cell**: a ``.table`` that is the last element
+  in a cell of a table with lines has no line under its last row; the line of
+  the cell closes it, so the two do not stand one above the other. A nested
+  table followed by more content in its cell, one in a ``.table-borderless``
+  and a ``.table-bordered`` one keep their line.
 * **Scrolling containers** (``.table-responsive``, which Vivace puts around
   lists and show pages) cut off anything of your own that leaves its cell, for
   example a CSS tooltip. The theme places its dropdowns and layers in the
