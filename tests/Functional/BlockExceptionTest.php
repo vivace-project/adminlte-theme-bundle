@@ -40,4 +40,33 @@ final class BlockExceptionTest extends KernelTestCase
         self::assertSame('The feed cannot be loaded.', trim($alert->filter('.small')->text()));
         self::assertCount(0, $crawler->filter('h2, h3'));
     }
+
+    /**
+     * The core passes "debug" since 1.1: outside debug mode, the message of the exception may contain internal details
+     * and stays hidden.
+     */
+    public function testMessageOnlyInDebugMode(): void
+    {
+        $twig = self::getContainer()->get('twig');
+        \assert($twig instanceof Environment);
+
+        $block = new Block();
+        $block->setName('News');
+        $exception = new \RuntimeException('SQLSTATE[42S02]: Base table or view not found');
+
+        $production = new Crawler($twig->render('@VivaceBlock/Block/block_exception.html.twig', [
+            'block' => $block,
+            'exception' => $exception,
+            'debug' => false,
+        ]));
+        self::assertSame('News', trim($production->filter('.fw-semibold')->text()));
+        self::assertSame('An error occurred while rendering this block.', trim($production->filter('.small')->text()));
+
+        $debug = new Crawler($twig->render('@VivaceBlock/Block/block_exception.html.twig', [
+            'block' => $block,
+            'exception' => $exception,
+            'debug' => true,
+        ]));
+        self::assertSame('SQLSTATE[42S02]: Base table or view not found', trim($debug->filter('.small')->text()));
+    }
 }

@@ -1,6 +1,7 @@
 {#
     A block that failed, when the application renders block exceptions inline (vivace_block.exception, renderer
-    "inline"; the default "throw" raises them): an alert with the block's name and the message instead of headings.
+    "inline"; the default "throw" raises them): an alert with the block's name and, in debug mode, the message instead
+    of headings.
 #}
 {% extends vivace_block.templates.block_base %}
 
@@ -9,7 +10,15 @@
         <i class="fas fa-triangle-exclamation mt-1" aria-hidden="true"></i>
         <div>
             <div class="fw-semibold">{{ block.name|default(block.type) }}</div>
-            <div class="small">{{ exception.message }}</div>
+            {# exception messages can contain internal details: only in debug mode, as in the core, which passes "debug"
+               since 1.1 (without it, the message shows as before) #}
+            <div class="small">
+                {%- if debug is not defined or debug -%}
+                    {{ exception.message }}
+                {%- else -%}
+                    An error occurred while rendering this block.
+                {%- endif -%}
+            </div>
         </div>
     </div>
 {% endblock %}
