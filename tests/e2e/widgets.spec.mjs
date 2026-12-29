@@ -3,7 +3,7 @@ import { expect, field, test } from './fixtures.mjs';
 
 /*
  * Form widgets of the page admin: autocomplete, choice field mask, sortable choices and collections, inline tabs,
- * one-to-one and inline many-to-many. Every test starts from the fixtures.
+ * one-to-one and inline many-to-many; Vivace's own collection type on a tag. Every test starts from the fixtures.
  */
 const PAGE_EDIT = '/admin/tests/app/page/1/edit';
 
@@ -322,4 +322,17 @@ test('dark color mode: the options of the dropdown and the selected items read l
     await expect(option).toBeVisible();
     expect(await luminance(option, 'color')).toBeGreaterThan(0.6);
     expect(await luminance(dropdown(page), 'backgroundColor')).toBeLessThan(0.4);
+});
+
+test('collection of Vivace\'s own type: an item added after a gap in the keys gets a key of its own', async ({ page }) => {
+    // the aliases have the keys 0 and 2, as after the item in between was removed
+    await page.goto('/admin/tag-with-aliases/1/edit?uniqid=tag');
+    const aliases = page.locator('#tag_aliases input[type="text"]');
+    const names = () => aliases.evaluateAll((inputs) => inputs.map((input) => input.name));
+    expect(await names()).toEqual(['tag[aliases][0]', 'tag[aliases][2]']);
+
+    await page.locator('#tag_aliases > .vivace-collection-add').click();
+
+    await expect(aliases).toHaveCount(3);
+    expect(await names()).toEqual(['tag[aliases][0]', 'tag[aliases][2]', 'tag[aliases][3]']);
 });

@@ -72,10 +72,27 @@ export function controlValue(el) {
   return el.value;
 }
 
+// The values a field adds to a multiple value: the selected options of a select, a checkbox or
+// a radio button only when it is checked, any other field only when it is not empty.
+export function controlValues(el) {
+  let values;
+  if (el.options) {
+    values = Array.from(el.options)
+      .filter((option) => option.selected)
+      .map((option) => option.value);
+  } else if (['radio', 'checkbox'].includes(el.type.toLowerCase())) {
+    values = el.checked ? [el.value] : [];
+  } else {
+    values = [el.value];
+  }
+
+  return values.filter((value) => value !== '');
+}
+
 export function convertQueryStringToObject(str) {
   return str.split('&').reduce((accumulator, keyValue) => {
     const key = decodeURIComponent(keyValue.split('=')[0]);
-    const val = keyValue.split('=')[1];
+    const val = decodeURIComponent(keyValue.split('=')[1] || '');
 
     if (key.endsWith('[]')) {
       if (!Object.prototype.hasOwnProperty.call(accumulator, key)) {

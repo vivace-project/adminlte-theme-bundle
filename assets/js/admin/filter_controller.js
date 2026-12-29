@@ -12,7 +12,12 @@
 
 import qs from 'qs';
 import { Controller } from '@hotwired/stimulus';
-import { controlReset, controlValue, convertQueryStringToObject } from './core/utils';
+import {
+  controlReset,
+  controlValue,
+  controlValues,
+  convertQueryStringToObject,
+} from './core/utils';
 
 export default class extends Controller {
   static targets = ['form', 'group', 'advanced', 'submitter'];
@@ -67,40 +72,53 @@ export default class extends Controller {
       })
       .forEach((element) => controlReset(element));
 
+    // The keys of multiple values end with [], like the names of their fields.
     const defaults = convertQueryStringToObject(
-      qs.stringify({
-        filter: this.defaultValuesValue,
-      })
+      qs.stringify({ filter: this.defaultValuesValue }, { arrayFormat: 'brackets' })
     );
 
     const changed = [];
+    const multipleValues = new Map();
     this.formElements.forEach((element) => {
+      if (element.name.endsWith('[]')) {
+        // Compared below as a whole: a select, checkboxes or the hidden inputs of an autocomplete.
+        multipleValues.set(element.name, [...(multipleValues.get(element.name) || []), element]);
+
+        return;
+      }
+
       const defaultValue = element.multiple ? [] : '';
       const defaultElementValue = defaults[element.name] || defaultValue;
       const elementValue = controlValue(element) || defaultValue;
 
       if (JSON.stringify(defaultElementValue) === JSON.stringify(elementValue)) {
-        this.prepared.names.push([element, element.name]);
-        element.removeAttribute('name');
-      } else if (element.multiple && JSON.stringify(elementValue) === '[]') {
-        // Empty array values will not be submitted, but we need to override
-        // the default value provided by `AdminInterface::getDefaultFilterParameters()`.
-        // So we change the empty select to an empty input in order to have a submitted value.
-        // @see https://github.com/sonata-project/SonataAdminBundle/issues/7547
+        this.removeName(element);
+      } else {
+        changed.push(element);
+      }
+    });
 
-        // We remove the `[]` from the select name in order to generate the input name
-        const name = element.name.substring(0, element.name.length - 2);
+    multipleValues.forEach((elements, name) => {
+      const defaultValue = defaults[name] || [];
+      const value = elements.flatMap((element) => controlValues(element));
+
+      if (JSON.stringify([...defaultValue].sort()) === JSON.stringify([...value].sort())) {
+        elements.forEach((element) => this.removeName(element));
+      } else if (value.length === 0) {
+        // Empty values are not submitted, but they have to override the default value provided by
+        // `AdminInterface::getDefaultFilterParameters()`. So an empty input with the name without
+        // `[]` takes the place of the fields, in order to have a submitted value.
+        // @see https://github.com/sonata-project/SonataAdminBundle/issues/7547
         const input = document.createElement('input');
         input.type = 'hidden';
-        input.name = name;
+        input.name = name.substring(0, name.length - 2);
         input.value = '';
 
         this.formTarget.appendChild(input);
         this.prepared.inputs.push(input);
-        this.prepared.names.push([element, element.name]);
-        element.removeAttribute('name');
+        elements.forEach((element) => this.removeName(element));
       } else {
-        changed.push(element);
+        changed.push(...elements);
       }
     });
 
@@ -115,6 +133,11 @@ export default class extends Controller {
     }
 
     this.submitterTarget.disabled = true;
+  }
+
+  removeName(element) {
+    this.prepared.names.push([element, element.name]);
+    element.removeAttribute('name');
   }
 
   toggleAdvanced() {
