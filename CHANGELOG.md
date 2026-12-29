@@ -7,6 +7,7 @@ The changes of `vivace-project/adminlte-theme-bundle` by release.
 ### Changed
 
 - Show the message of a failed block only in debug mode ([0557251](https://github.com/vivace-project/adminlte-theme-bundle/commit/055725130a8b07c81fcf514b80630b88c28223e9))
+- Require Vivace Core 1.1 ([58554b4](https://github.com/vivace-project/adminlte-theme-bundle/commit/58554b4ce6f1a376f912c58cd01a94f65075a84a))
 
 ### Fixed
 
@@ -20,7 +21,7 @@ The changes of `vivace-project/adminlte-theme-bundle` by release.
 
 - Render the content of RSS feeds as text and link only to http(s) URLs ([b452503](https://github.com/vivace-project/adminlte-theme-bundle/commit/b452503c4ef095fd7a077532344773cdcb125ec3))
 
-<!-- release:changelog 055725130a8b07c81fcf514b80630b88c28223e9 -->
+<!-- release:changelog 58554b4ce6f1a376f912c58cd01a94f65075a84a -->
 
 ## 1.0.0
 
