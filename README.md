@@ -1,10 +1,10 @@
 # vivace-project/adminlte-theme-bundle
 
-A complete theme for the **Vivace admin** (`vivace-project/admin-bundle` 1.x) on **AdminLTE 4** (Bootstrap 5.3),
-without jQuery. It replaces the admin's templates, form themes and assets: layout, menu, all CRUD pages, forms, blocks
-and the whole frontend, with a light and a dark color mode, skins and custom colors, Tom Select, filters under the
-column headers, a login layout and error pages. Vivace's PHP code, a project's admin classes, block names, routes and
-AJAX contracts stay as they are.
+A complete theme for the **Vivace admin** (`vivace-project/admin-bundle` 1.1 or later) on **AdminLTE 4** (Bootstrap
+5.3), without jQuery. It replaces the admin's templates, form themes and assets: layout, menu, all CRUD pages, forms,
+blocks and the whole frontend, with a light and a dark color mode, skins and custom colors, Tom Select, filters under
+the column headers, a login layout and error pages. Vivace's PHP code, a project's admin classes, block names, routes
+and AJAX contracts stay as they are.
 
 `vivace-project/adminlte-theme-bundle` is part of [Vivace](https://vivace-project.org/), a lean, independent open-source
 ecosystem for Symfony, built from selected Sonata components and maintained for the long term. It is not one of the core
@@ -15,8 +15,8 @@ packages: it has its own repository, its own issues and its own releases.
 - PHP 8.4 or higher
 - Symfony 7.4, or 8.1 or a later 8.x version
 - Twig 3.15 or higher
-- `vivace-project/admin-bundle` 1.x (`vivace-project/admin-orm-bundle` is optional; the theme covers its templates as
-  well)
+- `vivace-project/admin-bundle` and `vivace-project/block-bundle` 1.1 or later (`vivace-project/admin-orm-bundle` is
+  optional; the theme covers its templates as well)
 
 The built assets ship with the bundle; a project needs neither Node.js nor a build of its own for the theme.
 

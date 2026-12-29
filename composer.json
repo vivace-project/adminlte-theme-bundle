@@ -32,7 +32,8 @@
         "symfony/stimulus-bundle": "^2.22 || ^3.0",
         "symfony/twig-bundle": "^7.4 || ^8.1",
         "twig/twig": "^3.15",
-        "vivace-project/admin-bundle": "^1.0"
+        "vivace-project/admin-bundle": "^1.1",
+        "vivace-project/block-bundle": "^1.1"
     },
     "require-dev": {
         "doctrine/collections": "^2.2",
@@ -51,7 +52,7 @@
         "symfony/security-bundle": "^7.4 || ^8.1",
         "symfony/validator": "^7.4 || ^8.1",
         "symfony/yaml": "^7.4 || ^8.1",
-        "vivace-project/admin-orm-bundle": "^1.0"
+        "vivace-project/admin-orm-bundle": "^1.1"
     },
     "suggest": {
         "vivace-project/admin-orm-bundle": "The theme also covers its templates when it is installed"
