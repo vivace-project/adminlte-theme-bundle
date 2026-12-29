@@ -21,11 +21,18 @@ Originally part of the Sonata Project package.
         </div>
 
         <div class="vivace-feeds-container list-group">
+            {# Feed content comes from a third party: never render it as HTML and only link to http(s) URLs #}
             {% for feed in feeds %}
-                <a class="list-group-item" href="{{ feed.link }}" rel="nofollow" title="{{ feed.title }}">
+                {% set link = feed.link|trim %}
+                {% set item %}
                     <strong>{{ feed.title }}</strong>
-                    <div>{{ feed.description|raw }}</div>
-                </a>
+                    <div>{{ feed.description|striptags }}</div>
+                {% endset %}
+                {% if link matches '{^https?://}i' %}
+                    <a class="list-group-item" href="{{ link }}" rel="nofollow" title="{{ feed.title }}">{{ item }}</a>
+                {% else %}
+                    <div class="list-group-item">{{ item }}</div>
+                {% endif %}
             {% else %}
                 <div class="list-group-item">No feeds available.</div>
             {% endfor %}

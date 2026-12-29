@@ -188,7 +188,10 @@ Originally part of the Sonata Project package.
                     var length = removedItems.length;
                     for (var i = 0; i < length; i++) {
                         el = removedItems[i];
-                        $('#{{ id }}_hidden_inputs_wrap input:hidden[value="'+el.id+'"]').remove();
+                        var removedId = String(el.id);
+                        $('#{{ id }}_hidden_inputs_wrap input:hidden').filter(function () {
+                            return this.value === removedId;
+                        }).remove();
                     }
                 {%- else -%}
                     $('#{{ id }}_hidden_inputs_wrap input:hidden').val('');
@@ -209,7 +212,7 @@ Originally part of the Sonata Project package.
                     var length = addedItems.length;
                     for (var i = 0; i < length; i++) {
                         el = addedItems[i];
-                        $('#{{ id }}_hidden_inputs_wrap').append('<input type="hidden" name="{{ full_name }}[]" value="'+el.id+'" />');
+                        $('#{{ id }}_hidden_inputs_wrap').append($('<input>', { type: 'hidden', name: '{{ full_name }}[]', value: el.id }));
                     }
                 {%- else -%}
                     $('#{{ id }}_hidden_inputs_wrap input:hidden').val(addedItems.id);
@@ -254,9 +257,9 @@ Originally part of the Sonata Project package.
                     });
 
                     {% if multiple %}
-                      $('#{{ id }}_hidden_inputs_wrap').append('<input type="hidden" name="{{ full_name }}[]" value="'+xhr.responseJSON.objectId+'" />');
+                      $('#{{ id }}_hidden_inputs_wrap').append($('<input>', { type: 'hidden', name: '{{ full_name }}[]', value: xhr.responseJSON.objectId }));
                     {% else %}
-                      $('#{{ id }}_hidden_inputs_wrap').html('<input type="hidden" name="{{ full_name }}" value="'+xhr.responseJSON.objectId+'" />');
+                      $('#{{ id }}_hidden_inputs_wrap').html($('<input>', { type: 'hidden', name: '{{ full_name }}', value: xhr.responseJSON.objectId }));
                     {% endif %}
                   }
               }

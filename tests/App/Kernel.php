@@ -34,12 +34,14 @@ use Vivace\AdminlteThemeBundle\Tests\App\Entity\PageSeo;
 use Vivace\AdminlteThemeBundle\Tests\App\Entity\Post;
 use Vivace\AdminlteThemeBundle\Tests\App\Entity\Tag;
 use Vivace\AdminlteThemeBundle\Tests\App\Entity\Video;
+use Vivace\AdminlteThemeBundle\Tests\App\Http\FeedResponseFactory;
 use Vivace\AdminlteThemeBundle\Tests\App\Security\AclUserManager;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Knp\Bundle\MenuBundle\KnpMenuBundle;
 use SimpleThings\EntityAudit\SimpleThingsEntityAuditBundle;
 use Vivace\AdminBundle\Datagrid\ListMapper;
 use Vivace\AdminBundle\VivaceAdminBundle;
+use Vivace\BlockBundle\Block\Service\RssBlockService;
 use Vivace\BlockBundle\VivaceBlockBundle;
 use Vivace\Exporter\Bridge\Symfony\VivaceExporterBundle;
 use Vivace\AdminORMBundle\VivaceAdminORMBundle;
@@ -101,6 +103,27 @@ final class Kernel extends BaseKernel
         return 'acl' === $this->environment;
     }
 
+    /**
+     * Vivace's RSS block reads a local file up to core 1.0; since 1.1 it fetches only http(s) URLs, with the http_client
+     * service when there is one (the argument httpClient of RssBlockService). For 1.1 the test application answers the
+     * request from feed.xml (FeedResponseFactory), so the dashboard shows the feed in both.
+     */
+    private function rssFromHttp(): bool
+    {
+        foreach ((new \ReflectionMethod(RssBlockService::class, '__construct'))->getParameters() as $parameter) {
+            if ('httpClient' === $parameter->getName()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function feedUrl(): string
+    {
+        return $this->rssFromHttp() ? FeedResponseFactory::URL : '%kernel.project_dir%/feed.xml';
+    }
+
     public function getProjectDir(): string
     {
         return __DIR__;
@@ -150,7 +173,7 @@ final class Kernel extends BaseKernel
             'translator' => ['fallbacks' => ['en']],
             'router' => ['utf8' => true],
             'profiler' => ['enabled' => 'test' === $this->environment, 'collect' => false],
-        ]);
+        ] + ($this->rssFromHttp() ? ['http_client' => ['mock_response_factory' => FeedResponseFactory::class]] : []));
 
         $container->extension('twig', [
             'default_path' => '%kernel.project_dir%/templates',
@@ -229,7 +252,7 @@ final class Kernel extends BaseKernel
                     ]],
                     ['type' => 'vivace.block.service.rss', 'position' => 'right', 'class' => 'col-lg-6', 'settings' => [
                         'title' => 'Project news',
-                        'url' => '%kernel.project_dir%/feed.xml',
+                        'url' => $this->feedUrl(),
                         'template' => '@VivaceAdmin/Block/block_rss_dashboard.html.twig',
                     ]],
                     ['type' => 'vivace.admin_orm.block.audit', 'position' => 'right', 'class' => 'col-lg-6', 'settings' => ['limit' => 3]],
@@ -238,7 +261,7 @@ final class Kernel extends BaseKernel
                     ]],
                     ['type' => 'vivace.block.service.rss', 'position' => 'bottom', 'class' => 'col-lg-4', 'settings' => [
                         'title' => 'Project news',
-                        'url' => '%kernel.project_dir%/feed.xml',
+                        'url' => $this->feedUrl(),
                         'icon' => 'fas fa-rss',
                     ]],
                     ['type' => 'vivace.block.service.menu', 'position' => 'bottom', 'class' => 'col-lg-4', 'settings' => [
@@ -273,6 +296,9 @@ final class Kernel extends BaseKernel
 
         $services = $container->services()->defaults()->autowire()->autoconfigure();
         $services->set(LoadFixturesCommand::class);
+        if ($this->rssFromHttp()) {
+            $services->set(FeedResponseFactory::class)->args(['%kernel.project_dir%/feed.xml']);
+        }
         if ($this->isAcl()) {
             $services->set(AclUserManager::class);
         }

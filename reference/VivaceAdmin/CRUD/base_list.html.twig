@@ -310,7 +310,10 @@ Originally part of the Sonata Project package.
                         method="GET"
                         role="form"
                         {{ stimulus_target('vivace-filter', 'form') }}
-                        {{ stimulus_action('vivace-filter', 'prepareSubmit', 'submit') }}>
+                        {{
+                            stimulus_action('vivace-filter', 'prepareSubmit', 'submit')|
+                            stimulus_action('vivace-filter', 'undoSubmit', 'pageshow@window')
+                        }}>
                         {{ form_errors(form) }}
 
                         <div class="row">

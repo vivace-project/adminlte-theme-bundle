@@ -33,12 +33,18 @@ Originally part of the Sonata Project package.
 
         <div class="panel-body">
             <div class="media">
+                {# Feed content comes from a third party: never render it as HTML and only link to http(s) URLs #}
                 {% for feed in feeds %}
+                    {% set link = feed.link|trim %}
                     <div class="media-body">
                         <h5 class="media-heading">
-                            <a href="{{ feed.link }}" rel="nofollow" title="{{ feed.title }}">{{ feed.title }}</a>
+                            {% if link matches '{^https?://}i' %}
+                                <a href="{{ link }}" rel="nofollow" title="{{ feed.title }}">{{ feed.title }}</a>
+                            {% else %}
+                                {{ feed.title }}
+                            {% endif %}
                         </h5>
-                        {{ feed.description|raw }}
+                        {{ feed.description|striptags }}
                     </div>
                 {% else %}
                     No feeds available.

@@ -40,7 +40,8 @@ export default class extends Controller {
 
   // Theme: back on the list from the page its filters led to, the browser may restore the list from its back/forward
   // cache as it was left, prepared for that submit (fields without their names, hidden fields added, the button
-  // disabled); the next filter would send it so. The preparation is undone. Vivace's original has the same bug.
+  // disabled); the next filter would send it so. The preparation is undone. Vivace does the same since 1.1, with an
+  // action on the filter form of its base_list.html.twig; the theme's list has none, so the controller listens here.
   undoSubmit(event) {
     if (!event.persisted || !this.prepared) {
       return;

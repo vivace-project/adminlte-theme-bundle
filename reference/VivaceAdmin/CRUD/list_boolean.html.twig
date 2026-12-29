@@ -20,7 +20,10 @@ Originally part of the Sonata Project package.
 {% block field_span_attributes %}
     {% if is_editable and x_editable_type %}
         {{ parent() }}
-        data-source="[{value: 0, text: '{%- trans from 'VivaceAdminBundle' %}label_type_no{% endtrans -%}'},{value: 1, text: '{%- trans from 'VivaceAdminBundle' %}label_type_yes{% endtrans -%}'}]"
+        data-source="{{ [
+            {value: 0, text: 'label_type_no'|trans({}, 'VivaceAdminBundle')},
+            {value: 1, text: 'label_type_yes'|trans({}, 'VivaceAdminBundle')},
+        ]|json_encode }}"
     {% endif %}
 {% endblock %}
 

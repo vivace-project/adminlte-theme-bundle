@@ -17,6 +17,11 @@ Originally part of the Sonata Project package.
 {% block block %}
     <div class="cms-block-exception">
         <h2>{{ block.name }}</h2>
-        <h3>{{ exception.message }}</h3>
+        {# exception messages can contain internal details, only show them in debug mode #}
+        {% if debug is not defined or debug %}
+            <h3>{{ exception.message }}</h3>
+        {% else %}
+            <h3>An error occurred while rendering this block.</h3>
+        {% endif %}
     </div>
 {% endblock %}
