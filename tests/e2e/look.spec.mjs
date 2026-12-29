@@ -113,6 +113,126 @@ test('show page: a long value does not narrow the label column (the columns line
     expect(cell.x + cell.width).toBeLessThanOrEqual(card.x + card.width + 1);
 });
 
+test('show page: a table in a value keeps the padding of its own cells, not the indent of the card', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const table = page.locator('.tab-pane.active .vivace-ba-view-table').first();
+    const cell = table.locator('tbody > tr > td').first();
+    const padding = (locator, side) => locator.evaluate((element, property) => getComputedStyle(element)[property], side);
+    const textLeft = (locator) => locator.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+    });
+
+    // a table as the audit bundle shows the fields of an entry: a name per row and its value, small or regular
+    for (const [classes, expected] of [['table table-sm mb-0', '4px'], ['table mb-0', '8px']]) {
+        await cell.evaluate((td, tableClasses) => {
+            td.innerHTML = `<table class="${tableClasses}"><thead><tr><th>Field</th><th>After</th></tr></thead>`
+                + '<tbody><tr><th>status</th><td>shipped</td></tr></tbody></table>';
+        }, classes);
+        const nested = cell.locator('table');
+        for (const element of [nested.locator('thead th').first(), nested.locator('tbody th'), nested.locator('tbody td')]) {
+            expect(await padding(element, 'paddingLeft')).toBe(expected);
+        }
+        expect(await padding(nested.locator('tbody td'), 'paddingRight')).toBe(expected);
+        // so a value starts where its header does
+        expect(Math.abs(await textLeft(nested.locator('thead th').nth(1)) - await textLeft(nested.locator('tbody td')))).toBeLessThan(.5);
+    }
+
+    // the table of the card keeps the indent of the card
+    expect(await padding(table.locator('tbody > tr > th').first(), 'paddingLeft')).toBe('24px');
+});
+
+test('show page: a table that ends a cell leaves the line under its last row to the cell', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const table = page.locator('.tab-pane.active .vivace-ba-view-table').first();
+    const cell = table.locator('tbody > tr > td').first();
+    const line = (row) => cell.locator(`table > tbody > tr:${row} > td`).evaluate((td) => getComputedStyle(td).borderBottomWidth);
+    const fill = (html) => cell.evaluate((td, content) => {
+        td.innerHTML = content;
+    }, html);
+    const nested = (classes) => `<table class="${classes}"><tbody><tr><th>id</th><td>42</td></tr><tr><th>status</th><td>shipped</td></tr></tbody></table>`;
+
+    // as the audit bundle shows the fields of an entry: the line of the cell follows the last row, the rows above keep theirs
+    await fill(nested('table table-sm mb-0'));
+    expect(await line('last-child')).toBe('0px');
+    expect(await line('first-child')).toBe('1px');
+
+    // more in the cell after the table: the line separates them
+    await fill(nested('table table-sm mb-0') + '<button type="button" class="btn btn-link">Add</button>');
+    expect(await line('last-child')).toBe('1px');
+
+    // a table with a frame keeps it (Bootstrap draws it on the rows)
+    await fill(nested('table table-bordered table-sm mb-0'));
+    expect(await cell.locator('table > tbody > tr:last-child').evaluate((tr) => getComputedStyle(tr).borderBottomWidth)).toBe('1px');
+
+    // in a table without lines, the line of the nested table is its only end
+    await fill(nested('table table-sm mb-0'));
+    await table.evaluate((element) => element.classList.add('table-borderless'));
+    expect(await line('last-child')).toBe('1px');
+});
+
+test('show page: a table that fills a cell starts on the line of the label and ends like a value', async ({ page }) => {
+    await page.goto('/admin/tests/app/post/2/show');
+    const row = page.locator('.tab-pane.active .vivace-ba-view-table').first().locator(':scope > tbody > tr').first();
+    const cell = row.locator(':scope > td');
+    const padding = () => cell.evaluate((td) => [getComputedStyle(td).paddingTop, getComputedStyle(td).paddingBottom]);
+    const textTop = (locator) => locator.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().top;
+    });
+    const fill = (html) => cell.evaluate((td, content) => {
+        td.innerHTML = content;
+    }, html);
+    const body = '<tbody><tr><th>command</th><td>app:demo:reset</td></tr></tbody>';
+
+    // a cell of a show page has 8px; the rows of a small table 4px, which the cell leaves out
+    await fill(`<table class="table table-sm mb-0">${body}</table>`);
+    expect(await padding()).toEqual(['4px', '4px']);
+    expect(Math.abs(await textTop(cell.locator('td')) - await textTop(row.locator(':scope > th')))).toBeLessThan(.5);
+
+    // the rows of a regular table have 8px themselves
+    await fill(`<table class="table mb-0">${body}</table>`);
+    expect(await padding()).toEqual(['0px', '0px']);
+
+    // a table with a header keeps the space above it
+    await fill(`<table class="table table-sm mb-0"><thead><tr><th>Field</th><th>After</th></tr></thead>${body}</table>`);
+    expect(await padding()).toEqual(['8px', '4px']);
+
+    // more after the table keeps the space below it
+    await fill(`<table class="table table-sm mb-0">${body}</table><button type="button" class="btn btn-link">Add</button>`);
+    expect(await padding()).toEqual(['4px', '8px']);
+});
+
+test('a highlighted table row (table-info) reads light on dark in the dark color mode, dark on light in the light one', async ({ page }) => {
+    const luminance = (locator, property) => locator.evaluate((element, name) => {
+        const [r, g, b] = getComputedStyle(element)[name].match(/[\d.]+/g).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    }, property);
+
+    for (const mode of ['dark', 'light']) {
+        await page.emulateMedia({ colorScheme: mode });
+        await page.goto('/admin/tests/app/post/2/show');
+        await expect(page.locator('html')).toHaveAttribute('data-bs-theme', mode);
+        // as the audit bundle marks a changed field, with a muted value in it
+        await page.locator('.tab-pane.active .vivace-ba-view-table').first().locator('tbody > tr > td').first().evaluate((td) => {
+            td.innerHTML = '<table class="table table-sm mb-0"><tbody><tr class="info table-info"><th>shippedAt</th>'
+                + '<td><span class="text-muted">empty</span></td></tr></tbody></table>';
+        });
+        const cell = page.locator('.table-info > td');
+        const text = page.locator('.table-info .text-muted');
+
+        if ('dark' === mode) {
+            expect(await luminance(cell, 'backgroundColor')).toBeLessThan(0.3);
+            expect(await luminance(text, 'color')).toBeGreaterThan(0.6);
+        } else {
+            expect(await luminance(cell, 'backgroundColor')).toBeGreaterThan(0.8);
+            expect(await luminance(text, 'color')).toBeLessThan(0.5);
+        }
+    }
+});
+
 test('list: the icons of the action buttons are equally wide (icon-only buttons too)', async ({ page }) => {
     await page.goto('/admin/tests/app/post/list');
     // eye, pencil and the narrow cross of "delete"
