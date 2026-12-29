@@ -1,6 +1,7 @@
 {#
-    Form theme of the list filters on Bootstrap 5. The list template renders the labels; checkboxes therefore come
-    without their own label.
+    Form theme of the list filters on Bootstrap 5. The list template renders the label of a filter; a checkbox of its
+    own therefore comes without one. The checkboxes of a choice of several values (option "expanded") keep Bootstrap's,
+    with the label of their choice, as the radio buttons of a choice of one value do.
 #}
 {% extends 'bootstrap_5_layout.html.twig' %}
 
@@ -12,10 +13,19 @@
     {{- parent() -}}
 {%- endblock choice_widget_collapsed -%}
 
+{%- block choice_widget_expanded -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' adminlte4-filter-choices')|trim}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_expanded -%}
+
 {%- block checkbox_widget -%}
-    <div class="form-check mb-0">
-        <input type="checkbox" {{ block('widget_attributes') }} class="form-check-input"{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %}>
-    </div>
+    {%- if form.parent.vars.expanded ?? false -%}
+        {{- parent() -}}
+    {%- else -%}
+        <div class="form-check mb-0 adminlte4-filter-checkbox">
+            <input type="checkbox" {{ block('widget_attributes') }} class="form-check-input"{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %}>
+        </div>
+    {%- endif -%}
 {%- endblock checkbox_widget -%}
 
 {% block vivace_type_model_autocomplete_widget %}

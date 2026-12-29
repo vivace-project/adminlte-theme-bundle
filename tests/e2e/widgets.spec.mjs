@@ -233,6 +233,22 @@ test('autocomplete filter: the list shows the pages of the chosen reviewer', asy
     await expect(page.locator('table.vivace-ba-list tbody')).toContainText('About us');
 });
 
+test('checkbox filter: each choice has its label, the checked ones filter the list', async ({ page }) => {
+    await page.goto('/admin/tests/app/page/list');
+    await expect(page.locator('table.vivace-ba-list tbody tr')).toHaveCount(2);
+    const filters = page.locator('button.dropdown-toggle', { hasText: 'Filters' });
+    await filters.click();
+    await page.locator('.vivace-toggle-filter', { hasText: 'Format' }).click();
+    await filters.click();
+    const panel = page.locator('.vivace-filters-box');
+    await panel.getByLabel('Link', { exact: true }).check();
+    await panel.locator('button[type="submit"]').click();
+    await expect(page.locator('table.vivace-ba-list tbody tr')).toHaveCount(1);
+    await expect(page.locator('table.vivace-ba-list tbody')).toContainText('External documentation');
+    await expect(panel.getByLabel('Link', { exact: true })).toBeChecked();
+    await expect(panel.getByLabel('Text', { exact: true })).not.toBeChecked();
+});
+
 test('inline table with fixed column widths: a select stays inside its narrow column', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await page.goto('/admin/tests/app/post/1/edit');

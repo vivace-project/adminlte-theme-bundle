@@ -15,6 +15,8 @@ use Vivace\AdminlteThemeBundle\Tests\App\Entity\Page;
 use Vivace\AdminBundle\Admin\AbstractAdmin;
 use Vivace\AdminBundle\Datagrid\DatagridMapper;
 use Vivace\AdminBundle\Datagrid\ListMapper;
+use Vivace\AdminBundle\Datagrid\ProxyQueryInterface;
+use Vivace\AdminBundle\Filter\Model\FilterData;
 use Vivace\AdminBundle\Form\FormMapper;
 use Vivace\AdminBundle\Form\Type\AdminType;
 use Vivace\AdminBundle\Form\Type\ChoiceFieldMaskType;
@@ -22,8 +24,12 @@ use Vivace\AdminBundle\Form\Type\ModelAutocompleteType;
 use Vivace\AdminBundle\Form\Type\ModelListType;
 use Vivace\AdminBundle\Route\RouteCollectionInterface;
 use Vivace\AdminBundle\Show\ShowMapper;
+use Vivace\AdminORMBundle\Datagrid\ProxyQueryInterface as OrmProxyQueryInterface;
+use Vivace\AdminORMBundle\Filter\CallbackFilter;
+use Vivace\AdminORMBundle\Filter\ChoiceFilter;
 use Vivace\AdminORMBundle\Filter\ModelFilter;
 use Vivace\Form\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 
@@ -33,6 +39,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 final class PageAdmin extends AbstractAdmin
 {
     public const SECTIONS = ['Header' => 'header', 'Introduction' => 'intro', 'Gallery' => 'gallery', 'Comments' => 'comments', 'Footer' => 'footer'];
+
+    public const FORMATS = ['Text' => 'text', 'Link' => 'link'];
 
     /** the form has a "preview" button */
     protected $supportsPreviewMode = true;
@@ -59,6 +67,35 @@ final class PageAdmin extends AbstractAdmin
             ->add('reviewer', ModelFilter::class, [
                 'field_type' => ModelAutocompleteType::class,
                 'field_options' => ['property' => 'name'],
+            ])
+            // a choice of several values as checkboxes, one of one value as radio buttons and a checkbox of its own
+            ->add('format', ChoiceFilter::class, [
+                'field_type' => ChoiceType::class,
+                'field_options' => ['choices' => self::FORMATS, 'multiple' => true, 'expanded' => true],
+            ])
+            ->add('review', CallbackFilter::class, [
+                'field_type' => ChoiceType::class,
+                'field_options' => ['choices' => ['Reviewed' => 'reviewed', 'Not reviewed' => 'open'], 'expanded' => true],
+                'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
+                    if (!$data->hasValue() || !$query instanceof OrmProxyQueryInterface) {
+                        return false;
+                    }
+                    $query->getQueryBuilder()->andWhere(\sprintf('%s.reviewer IS %sNULL', $alias, 'reviewed' === $data->getValue() ? 'NOT ' : ''));
+
+                    return true;
+                },
+            ])
+            ->add('featured', CallbackFilter::class, [
+                'label' => 'With a featured tag',
+                'field_type' => CheckboxType::class,
+                'callback' => static function (ProxyQueryInterface $query, string $alias, string $field, FilterData $data): bool {
+                    if (true !== $data->getValue() || !$query instanceof OrmProxyQueryInterface) {
+                        return false;
+                    }
+                    $query->getQueryBuilder()->andWhere(\sprintf('%s.featuredTag IS NOT NULL', $alias));
+
+                    return true;
+                },
             ]);
     }
 
@@ -69,7 +106,7 @@ final class PageAdmin extends AbstractAdmin
                 ->with('page', ['class' => 'col-md-8'])
                     ->add('title')
                     ->add('format', ChoiceFieldMaskType::class, [
-                        'choices' => ['Text' => 'text', 'Link' => 'link'],
+                        'choices' => self::FORMATS,
                         'map' => ['text' => ['body'], 'link' => ['url']],
                     ])
                     ->add('body', TextareaType::class, ['required' => false, 'attr' => ['rows' => 4]])

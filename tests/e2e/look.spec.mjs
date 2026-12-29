@@ -2,7 +2,8 @@ import { expect, test } from './fixtures.mjs';
 
 /*
  * The theme's look on Bootstrap's and AdminLTE's variables (assets/scss/app.scss): tables without stripes and with a
- * quiet header row, bold form labels, a narrower icon bar whose icons stay on their line when the sidebar opens.
+ * quiet header row, bold form labels, a narrower icon bar whose icons stay on their line when the sidebar opens; the
+ * checkboxes and radio buttons of the filters.
  */
 const style = (locator, property) => locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
@@ -415,4 +416,29 @@ test('sidebar groups: the band of an open group ends with its last entry, as it 
     expect(edges.lastIsActive).toBe(true);
     expect(edges.top).toBe(0);
     expect(Math.abs(edges.bottom)).toBeLessThan(.5);
+});
+
+test('filters in the panel: checkboxes and radio buttons on the line of their label, the choices without space between them', async ({ page }) => {
+    // the pages' format as checkboxes, their review as radio buttons and "With a featured tag" as a checkbox of its own
+    await page.goto('/admin/tests/app/page/list?filter[format][value][]=text&filter[review][value]=reviewed&filter[featured][value]=1');
+    const groups = await page.locator('.vivace-filters-box [data-vivace-filter-target="group"]:not([hidden])').evaluateAll((elements) => elements.map((group) => {
+        const middle = (box) => box.y + box.height / 2;
+        const label = group.querySelector('label.col-form-label');
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const controls = [...group.querySelectorAll('input[type="checkbox"], input[type="radio"]')].map((input) => input.getBoundingClientRect());
+        const rows = [...group.querySelectorAll('.form-check')].map((row) => row.getBoundingClientRect());
+
+        return {
+            filter: label.textContent.trim(),
+            offset: Math.round(middle(controls[0]) - middle(text.getBoundingClientRect())),
+            gaps: rows.slice(1).map((row, index) => Math.round(row.y - (rows[index].y + rows[index].height))),
+        };
+    }));
+
+    expect(groups).toEqual([
+        { filter: 'Format', offset: 0, gaps: [0] },
+        { filter: 'Review', offset: 0, gaps: [0, 0] },
+        { filter: 'With a featured tag', offset: 0, gaps: [] },
+    ]);
 });
