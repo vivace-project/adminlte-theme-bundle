@@ -2,6 +2,14 @@
 
 The changes of `vivace-project/adminlte-theme-bundle` by release.
 
+## 1.1.1
+
+### Fixed
+
+- Indent a table over the whole width of a card again ([ec5c2fa](https://github.com/vivace-project/adminlte-theme-bundle/commit/ec5c2fad27951b29bf3be1e2fb384045aa35fc83))
+
+<!-- release:changelog ec5c2fad27951b29bf3be1e2fb384045aa35fc83 -->
+
 ## 1.1.0
 
 ### Changed
