@@ -439,6 +439,21 @@
     }
 }
 
+// A table that fills a cell without padding at the edge of the card, such as a table over the whole width of the card
+// in a cell with "p-0" and the colspan of the row, stands at the edge after all: its first and last cells take the
+// indent of the card again, as AdminLTE gives it.
+.card-body.p-0 .table > :not(caption) > * > :is(.p-0, .px-0, .ps-0):first-child > .table > :not(caption) > * > * {
+    &:first-of-type {
+        padding-left: $spacer * 1.5;
+    }
+}
+
+.card-body.p-0 .table > :not(caption) > * > :is(.p-0, .px-0, .pe-0):last-child > .table > :not(caption) > * > * {
+    &:last-of-type {
+        padding-right: $spacer * 1.5;
+    }
+}
+
 // A table that ends a cell of a table with lines leaves the line under its last row to the cell: its own would stand
 // just above the line of the cell, or above the edge of the card where the last row of the card's table has none. A
 // table followed by more in its cell and one in a table without lines keep their line. The frame of a bordered table
