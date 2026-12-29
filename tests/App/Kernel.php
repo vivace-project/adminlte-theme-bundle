@@ -20,6 +20,8 @@ use Vivace\AdminlteThemeBundle\Tests\App\Admin\PageAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\PageLinkAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\PageSeoAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\PostAdmin;
+use Vivace\AdminlteThemeBundle\Tests\App\Admin\PostWithDefaultTagsAsCheckboxesAdmin;
+use Vivace\AdminlteThemeBundle\Tests\App\Admin\PostWithDefaultTagsAsSelectAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\TagAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\TagWithAliasesAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Command\LoadFixturesCommand;
@@ -293,7 +295,9 @@ final class Kernel extends BaseKernel
             PageLinkAdmin::class => [PageLink::class, 'content', 'Page links', false, null],
             PageSeoAdmin::class => [PageSeo::class, 'content', 'Page SEO', false, null],
             MediaAdmin::class => [Media::class, 'content', 'Media', true, '<i class="fas fa-photo-film"></i>'],
-            // for the browser tests of Vivace's collection controller, outside the menu
+            // for the browser tests of Vivace's filter and collection controllers, outside the menu
+            PostWithDefaultTagsAsSelectAdmin::class => [Post::class, 'blog', 'Posts with a default tag', false, null],
+            PostWithDefaultTagsAsCheckboxesAdmin::class => [Post::class, 'blog', 'Posts with a default tag', false, null],
             TagWithAliasesAdmin::class => [Tag::class, 'taxonomy', 'Tags with aliases', false, null],
         ];
         $services->set(PageAdminController::class)->public()->tag('controller.service_arguments');
@@ -307,7 +311,7 @@ final class Kernel extends BaseKernel
             ] + (null === $icon ? [] : ['item_icon' => $icon])
               + (PageAdmin::class === $admin ? ['controller' => PageAdminController::class] : [])
               // the admin of their class for links and associations, next to the admins of the browser tests
-              + (\in_array($admin, [TagAdmin::class], true) ? ['default' => true] : []));
+              + (\in_array($admin, [PostAdmin::class, TagAdmin::class], true) ? ['default' => true] : []));
             if (MediaAdmin::class === $admin) {
                 $definition->call('setSubClasses', [['image' => Image::class, 'video' => Video::class]]);
             }
