@@ -20,7 +20,8 @@ export default class extends Controller {
   };
 
   connect() {
-    this.numItemsValue = this.itemTargets.length;
+    // the next key after the highest one of the rendered items, which need not be 0 to n - 1
+    this.numItemsValue = Math.max(this.itemTargets.length, this.nextIndex);
   }
 
   add(event) {
@@ -80,6 +81,17 @@ export default class extends Controller {
 
     const fragment = createDocumentFragment(prototype);
     return fragment.firstElementChild;
+  }
+
+  get nextIndex() {
+    const id = this.element.getAttribute('id');
+    const idRegexp = new RegExp(`^${id}_(\\d+)(_|$)`);
+
+    return Array.from(this.element.querySelectorAll('[id]')).reduce((next, element) => {
+      const match = element.id.match(idRegexp);
+
+      return match ? Math.max(next, Number(match[1]) + 1) : next;
+    }, 0);
   }
 
   get prototype() {

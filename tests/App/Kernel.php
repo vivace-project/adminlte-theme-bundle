@@ -21,6 +21,7 @@ use Vivace\AdminlteThemeBundle\Tests\App\Admin\PageLinkAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\PageSeoAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\PostAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Admin\TagAdmin;
+use Vivace\AdminlteThemeBundle\Tests\App\Admin\TagWithAliasesAdmin;
 use Vivace\AdminlteThemeBundle\Tests\App\Command\LoadFixturesCommand;
 use Vivace\AdminlteThemeBundle\Tests\App\Controller\PageAdminController;
 use Vivace\AdminlteThemeBundle\Tests\App\Entity\Author;
@@ -292,6 +293,8 @@ final class Kernel extends BaseKernel
             PageLinkAdmin::class => [PageLink::class, 'content', 'Page links', false, null],
             PageSeoAdmin::class => [PageSeo::class, 'content', 'Page SEO', false, null],
             MediaAdmin::class => [Media::class, 'content', 'Media', true, '<i class="fas fa-photo-film"></i>'],
+            // for the browser tests of Vivace's collection controller, outside the menu
+            TagWithAliasesAdmin::class => [Tag::class, 'taxonomy', 'Tags with aliases', false, null],
         ];
         $services->set(PageAdminController::class)->public()->tag('controller.service_arguments');
         foreach ($admins as $admin => [$model, $group, $label, $inDashboard, $icon]) {
@@ -302,7 +305,9 @@ final class Kernel extends BaseKernel
                 'label' => $label,
                 'show_in_dashboard' => $inDashboard,
             ] + (null === $icon ? [] : ['item_icon' => $icon])
-              + (PageAdmin::class === $admin ? ['controller' => PageAdminController::class] : []));
+              + (PageAdmin::class === $admin ? ['controller' => PageAdminController::class] : [])
+              // the admin of their class for links and associations, next to the admins of the browser tests
+              + (\in_array($admin, [TagAdmin::class], true) ? ['default' => true] : []));
             if (MediaAdmin::class === $admin) {
                 $definition->call('setSubClasses', [['image' => Image::class, 'video' => Video::class]]);
             }
