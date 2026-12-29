@@ -126,6 +126,18 @@ td.vivace-ba-list-field-batch {
     content: "\f14a";
 }
 
+// The checkboxes and radio buttons of the filters: the choices without space between them, as compact as the other
+// fields of a filter. In the panel, a checkbox of its own and the first choice are on the line of the filter's label,
+// which is aligned with the text of a field (.col-form-label).
+.adminlte4-filter-choices > .form-check {
+    margin-bottom: 0;
+}
+
+.vivace-filters-box .adminlte4-filter-choices,
+.vivace-filters-box .adminlte4-filter-checkbox {
+    padding-top: add($input-padding-y, $input-border-width);
+}
+
 .dropdown-menu-scrollable {
     max-height: 60vh;
     overflow-y: auto;

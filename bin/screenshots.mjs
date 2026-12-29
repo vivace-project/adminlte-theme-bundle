@@ -113,6 +113,7 @@ const PAIRS = [
     ['33-seite-links-tabs-sortierbar', '/admin/tests/app/page/1/edit', { action: open.tab('Links') }],
     ['34-seite-one-to-one-many-to-many', '/admin/tests/app/page/1/edit', { action: open.tab('More') }],
     ['35-seite-liste-autocomplete-filter', '/admin/tests/app/page/list?filter[reviewer][value]=1'],
+    ['36-seite-liste-checkbox-radio-filter', '/admin/tests/app/page/list?filter[format][value][]=text&filter[review][value]=reviewed&filter[featured][value]=1'],
     ['40-liste-mosaik', '/admin/tests/app/post/list?_list_mode=mosaic'],
     ['41-neu-unterklasse-waehlen', '/admin/tests/app/media/create'],
     ['42-history', '/admin/tests/app/page/1/history'],

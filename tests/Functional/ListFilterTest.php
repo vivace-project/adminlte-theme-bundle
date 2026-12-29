@@ -22,7 +22,9 @@ use Symfony\Component\DomCrawler\Crawler;
  * under the column headers. Their fields belong to the filter form through the attribute "form", the panel and its
  * dropdown leave them out; the dropdown goes only when no filter is left for the panel. The test app's authors have
  * three filters under their columns and a virtual one in the panel; its posts an autocomplete (author) and a choice of
- * several values (tags) under their columns, the other filters in the panel.
+ * several values (tags) under their columns, the other filters in the panel. The pages have a choice of several values
+ * as checkboxes (format), one of one value as radio buttons (review) and a checkbox of its own (with a featured tag) in
+ * the panel.
  */
 final class ListFilterTest extends WebTestCase
 {
@@ -206,6 +208,42 @@ final class ListFilterTest extends WebTestCase
         self::assertCount(0, $page->filter('.adminlte4-list-filters'));
         self::assertCount(1, $page->filter('.vivace-filters-box input[name="filter[name][value]"]'));
         self::assertCount(1, $page->filter('[id^="filter-list-"]'));
+    }
+
+    public function testTheCheckboxesOfAChoiceOfSeveralValuesHaveTheLabelsOfTheirChoices(): void
+    {
+        $page = $this->list('/admin/tests/app/page/list?filter[format][value][]=link');
+
+        self::assertSame(['External documentation'], $this->names($page));
+        $checkboxes = $page->filter('.vivace-filters-box input[type="checkbox"][name="filter[format][value][]"]');
+        self::assertSame(['text' => 'Text', 'link' => 'Link'], array_combine(
+            $checkboxes->each(static fn (Crawler $checkbox): string => (string) $checkbox->attr('value')),
+            $checkboxes->each(static fn (Crawler $checkbox): string => implode('|', $page->filter(\sprintf('label[for="%s"]', $checkbox->attr('id')))->each(static fn (Crawler $label): string => trim($label->text())))),
+        ));
+        self::assertSame(['link'], $page->filter('.vivace-filters-box input[name="filter[format][value][]"][checked]')->each(static fn (Crawler $checkbox): string => (string) $checkbox->attr('value')));
+    }
+
+    public function testTheRadioButtonsOfAChoiceOfOneValueHaveTheLabelsOfTheirChoices(): void
+    {
+        $page = $this->list('/admin/tests/app/page/list?filter[review][value]=open');
+
+        self::assertSame(['External documentation'], $this->names($page));
+        $labels = $page->filter('.vivace-filters-box input[type="radio"][name="filter[review][value]"]')->each(
+            static fn (Crawler $radio): string => implode('|', $page->filter(\sprintf('label[for="%s"]', $radio->attr('id')))->each(static fn (Crawler $label): string => trim($label->text())))
+        );
+        self::assertSame(['None', 'Reviewed', 'Not reviewed'], $labels);
+    }
+
+    public function testACheckboxOfItsOwnHasTheLabelOfTheFilter(): void
+    {
+        $page = $this->list('/admin/tests/app/page/list?filter[featured][value]=1');
+
+        self::assertSame(['About us'], $this->names($page));
+        // the label of the filter is its only one
+        $checkbox = $page->filter('.vivace-filters-box input[type="checkbox"][name="filter[featured][value]"]');
+        self::assertSame('checked', $checkbox->attr('checked'));
+        self::assertSame(['With a featured tag'], $page->filter(\sprintf('label[for="%s"]', $checkbox->attr('id')))->each(static fn (Crawler $label): string => trim($label->text())));
+        self::assertSame('col-form-label', $page->filter(\sprintf('label[for="%s"]', $checkbox->attr('id')))->attr('class'));
     }
 
     private function list(string $url): Crawler
