@@ -20,12 +20,18 @@
             </div>
         {% endif %}
         <div class="card-body">
+            {# a feed is third-party content: never render it as HTML, and link only to http(s) URLs, as the core does #}
             {% for feed in feeds %}
+                {% set link = feed.link|trim %}
                 <div class="mb-3">
                     <h5 class="h6 mb-1">
-                        <a href="{{ feed.link }}" rel="nofollow" title="{{ feed.title }}">{{ feed.title }}</a>
+                        {% if link matches '{^https?://}i' %}
+                            <a href="{{ link }}" rel="nofollow" title="{{ feed.title }}">{{ feed.title }}</a>
+                        {% else %}
+                            {{ feed.title }}
+                        {% endif %}
                     </h5>
-                    {{ feed.description|raw }}
+                    {{ feed.description|striptags }}
                 </div>
             {% else %}
                 No feeds available.
